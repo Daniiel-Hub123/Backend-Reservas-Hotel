@@ -4,6 +4,11 @@ Tarea T02.03 · Ingeniería de Software · Grupo 7
 
 API interna para recepción, administración y contabilidad de un hotel. El repositorio arranca con FastAPI, PostgreSQL, SQLAlchemy y Alembic. La base inicial publica Swagger y comprueba el estado de la API y la conexión a datos. La implementación de los módulos del hotel se distribuye en el [plan de trabajo](docs/plan.md).
 
+## Documentos del proyecto
+
+- [SRS T02.01 · Especificación de requerimientos (PDF)](docs/referencias/T02_01_Grupo7.pdf)
+- [SDD T02.02 · Descripción del diseño (PDF)](docs/referencias/T02_02_Grupo7_BarrosDaniel.pdf)
+
 ## Ejecutar en Windows
 
 Ejecuta estos comandos en PowerShell desde la raíz del repositorio con Python 3.14.

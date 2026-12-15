@@ -32,10 +32,8 @@ Cada respuesta de error de negocio usará un código estable y un mensaje en esp
 
 ## Fuentes del proyecto
 
-Los nombres y apartados permiten ubicar los documentos en la carpeta de la materia.
-
 | Documento | Apartados de consulta |
 | --- | --- |
-| `T02_01_Grupo7.pdf` | SRS base, alcance, requisitos por módulo, criterios de aceptación y tabla de cobertura. |
-| `T02_02_Grupo7_Integrado.docx` y `T02_02_Grupo7_BarrosDaniel.pdf` | SDD, §§ 4.2–4.4. Consultar las cuatro figuras del PDF al resolver una dependencia entre módulos. |
-| `T02_03_GrupoXX_Apellido1Nombre1.docx` | Instrucciones, Figura 1, entregables, rúbrica y anexo de IA. |
+| [SRS T02.01 (PDF)](referencias/T02_01_Grupo7.pdf) | Alcance, requisitos por módulo, criterios de aceptación y tabla de cobertura. |
+| [SDD T02.02 (PDF)](referencias/T02_02_Grupo7_BarrosDaniel.pdf) | §§ 4.2–4.4. Consultar las cuatro figuras al resolver una dependencia entre módulos. |
+| `T02_03_GrupoXX_Apellido1Nombre1.docx`, en la carpeta de la materia | Instrucciones, Figura 1, entregables, rúbrica y anexo de IA. |
