@@ -1,0 +1,23 @@
+# Evidencias y entrega T02.03
+
+La consigna pide un repositorio con el backend y un PDF individual cargado en AVAC. El informe usa la plantilla T02.03, incluye el enlace del repositorio, las conclusiones de la tarea en 200 palabras y el anexo de uso de IA.
+
+## Evidencia para la rúbrica
+
+| Criterio | Evidencia que debe quedar al integrar |
+| --- | --- |
+| Repositorio documentado | README reproducible, requisitos de la SRS vinculados al plan, acuerdos de diseño y tareas con responsable. |
+| Participación de todos | Enlaces a tareas y contribuciones de código por integrante. Registrar la relación entre cada cambio y su requisito. |
+| Servicios funcionales con Swagger | Rutas de negocio operativas, esquemas, respuestas de error y ejemplos. Adjuntar resultados de las pruebas de los flujos principales. |
+| Uso y revisión de IA | Herramienta, prompt y respuesta por interacción utilizada. Identificar al menos un fragmento asistido y revisar en hasta 100 palabras su diseño por capas, validaciones, errores y correcciones. |
+
+Usar el patrón `T02_03_Grupo7_Apellido1Nombre1.pdf` al exportar el informe de cada integrante. El grupo incorporará el enlace del repositorio compartido cuando tenga su URL.
+
+## Registro inicial de IA
+
+- **Herramienta y alcance.** OpenAI Codex, preparación del repositorio, plan y código inicial.
+- **Prompt recibido.** «Revisa la SRS y la SDD listo para realizar la planificación de la tarea del archivo T02_03_GrupoXX_Apellido1Nombre1.docx, crea una carpeta para esto, sería de ya empezar un repositorio con lo necesario para ir repartiendo el backend».
+- **Respuesta incorporada.** Base FastAPI con Swagger, Alembic y dos consultas de estado. El método `is_available()` es el fragmento generado para el anexo. [Código del repositorio de estado](../app/sistema/repository.py).
+- **Revisión inicial del fragmento.** El repositorio ejecuta una consulta fija y atiende errores del controlador de base de datos. El servicio decide el estado y el controlador lo traduce a HTTP 200 o 503. Las pruebas comprobaron el 503 ante configuración ausente o un error simulado y el 200 con PostgreSQL temporal. La respuesta de error evita exponer detalles de la conexión. Cada integrante registra su revisión y las correcciones que incorpore.
+
+Para documentar los siguientes usos, cada integrante registra herramienta, tarea, prompt exacto, respuesta usada o enlace al fragmento, revisión crítica y correcciones incorporadas. Si trabajó sin IA, consigna su declaración en el anexo.

@@ -1,0 +1,34 @@
+# Plan de trabajo T02.03
+
+La meta es entregar un backend para el sistema interno de reservas de un hotel. El reparto propuesto parte de los módulos que trabajó cada integrante en T02.01 y deja un responsable para cada conjunto de requisitos. Los ID de este plan se pueden usar como tareas de seguimiento al habilitar el repositorio compartido.
+
+## Reparto del backend
+
+| Tarea y responsable | Alcance y dependencia | Criterio para cerrar |
+| --- | --- | --- |
+| **BE-01 · Daniel Barros · Acceso** | `RF-CON-01–04`, `RNF-01`. Sesiones, usuarios, perfiles y permisos. Publicar primero el contrato que usarán los demás módulos. | Una cuenta activa con credenciales válidas inicia sesión. La inactivación, los cambios de perfil y los 15 minutos de inactividad se comprueban en operaciones protegidas. |
+| **BE-02 · Daniel Barros · Configuración contable y del hotel** | `RF-CON-05–07`. Cuentas contables y parámetros. Comparte con Reservas y Facturación los horarios, el impuesto y la cuenta de hospedaje según corresponda. | Rechaza códigos duplicados y configuraciones inválidas. Conserva las referencias al inactivar cuentas y valida la cuenta de ingreso configurada. |
+| **BE-03 · Xavier Siguachi · Habitaciones y disponibilidad** | `RF-RES-01/02`. Catálogo, estado operativo y consulta. Coordinar datos de reservas activas con BE-04. | Una habitación en mantenimiento se excluye. Una reserva del 10 al 12 deja libre del 12 al 14, pero se solapa con el 11 al 13. |
+| **BE-04 · Xavier Siguachi · Reservas y estadías** | `RF-RES-03–05`. Requiere BE-03 y el contrato de cliente titular y huéspedes de BE-05/06. Coordinar factura vigente con BE-07. | Se confirma una sola solicitud si dos coinciden. El ingreso requiere huésped, la salida parte de En curso y la cancelación libera fechas y conserva el historial. |
+| **BE-05 · Angélica Panamá · Clientes** | `RF-CLI-01/02/04`. Registro, consulta y actualización. El historial integra las reservas y estadías de BE-04. | Rechaza el duplicado por tipo y número de documento. El historial del titular refleja sus reservas y estados, incluida una cancelación. |
+| **BE-06 · Angélica Panamá · Huéspedes** | `RF-CLI-03`. Requiere BE-03/04/05. Acordar con Xavier la FK de reserva, el límite por capacidad y la interfaz usada por el registro de entrada. | Vincula a los huéspedes con su reserva y rechaza altas que exceden la capacidad. El titular puede figurar también como huésped. |
+| **BE-07 · José Ayala · Facturas** | `RF-FAC-01–03`. Requiere BE-02/04/05. Acordar con Xavier la consulta de factura vigente. | Una sola factura emitida vigente por reserva. Totales según líneas e impuesto. La anulación conserva histórico y exige ausencia de pagos vigentes. |
+| **BE-08 · José Ayala · Pagos** | `RF-FAC-04/05`. Requiere BE-07 y el contrato de ingreso y reverso de BE-09. | Sobre 126,50, pagar 50,00 deja 76,50. Rechaza un cobro superior y la referencia repetida. Pago, ingreso y saldo se confirman juntos o se revierten juntos. |
+| **BE-09 · Matías Sinchi · Movimientos** | `RF-MOV-01–03`. Requiere cuentas de BE-02. Coordina con BE-08 el ingreso y reverso dentro de la transacción de cobro. | Cada pago confirmado genera un ingreso único. Rechaza comprobantes duplicados según la SRS y conserva el movimiento original al registrar un reverso. |
+| **BE-10 · Matías Sinchi · Reportes** | `RF-REP-01–03`. Requiere BE-04/06/09. | Genera libro diario, registro de huéspedes y ocupación con los filtros de la SRS. Si se usan 30 noches de 50 disponibles, calcula 60 %. |
+| **BE-11 · Daniel coordina · Integración y calidad** | `RNF-02–04`. Cada responsable aporta pruebas y corrige su módulo. | Comprueba disponibilidad y libro diario en menos de 3 s con hasta 20 usuarios simultáneos, mensajes en español, respaldo diario y recuperación con una copia de hasta 24 h de antigüedad. |
+
+## Orden de integración
+
+1. **Contratos y datos base.** Daniel publica los contratos de acceso y configuración. Xavier y Angélica desarrollan el catálogo de habitaciones y el registro de clientes en paralelo. José y Matías pactan qué recibe el registro de ingreso y cómo comparte la transacción de pago.
+2. **Operación del hotel.** Xavier y Angélica integran disponibilidad, reservas, huéspedes y estadías. José conecta la emisión de facturas a la reserva. Matías desarrolla cuentas de movimiento, gastos y reversos sobre la configuración acordada.
+3. **Cobros y reportes.** José y Matías unen pagos, ingresos y reversos. Matías conecta los reportes a los datos de estadías y movimientos. Cada responsable incorpora sus ejemplos y errores en Swagger.
+4. **Verificación y entrega.** Ejecutar el recorrido cliente → reserva → estadía → factura → pago → ingreso → libro diario. Probar también reservas y pagos simultáneos, cancelación con factura vigente y fallo al escribir el ingreso. Reunir evidencia de los cinco integrantes y preparar el PDF individual.
+
+Los bloques indican dependencias. El equipo puede trabajar en paralelo una vez acordados los contratos de cada módulo.
+
+## Seguimiento en Git
+
+- **Estado inicial.** Las once tareas están por iniciar. La base técnica queda disponible en `main`.
+- **Ramas y cambios.** Vincular cada rama y contribución con su ID, por ejemplo `feature/be-08-pagos`. Al integrar, incluir el requisito, un caso permitido, un rechazo relevante, las migraciones y las rutas OpenAPI afectadas.
+- **Revisión.** Para cambios entre módulos, pedir revisión al responsable del módulo relacionado. En el repositorio compartido, conservar el enlace a la tarea y a la contribución de cada integrante.
