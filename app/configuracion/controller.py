@@ -5,9 +5,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.configuracion import repository, service
-from app.configuracion.model import ADMINISTRADOR, Perfil, Usuario
+from app.configuracion.model import ADMINISTRADOR, CONTABILIDAD, CuentaContable, ParametrosHotel, Perfil, Usuario
 from app.configuracion.schema import (
-    CambioEstado, CambioPerfil, Credenciales, PerfilPublico, TokenSesion, UsuarioNuevo, UsuarioPublico,
+    CambioEstado, CambioPerfil, Credenciales, CuentaPublica, DatosCuenta, DatosParametros,
+    ParametrosPublicos, PerfilPublico, TokenSesion, UsuarioNuevo, UsuarioPublico,
 )
 from app.database import get_session
 
@@ -21,6 +22,11 @@ CAMBIO_USUARIO = {
     **ADMIN,
     404: {"description": "Usuario o perfil inexistente."},
     409: {"description": "La operación incumple una regla de usuarios."},
+}
+CAMBIO_CONFIGURACION = {
+    **ADMIN,
+    404: {"description": "El recurso indicado aún no existe."},
+    409: {"description": "Los datos entran en conflicto con la configuración o el historial."},
 }
 
 
@@ -42,6 +48,7 @@ def requerir_perfiles(*perfiles: str):
 
 
 solo_administrador = Depends(requerir_perfiles(ADMINISTRADOR))
+consulta_contable = Depends(requerir_perfiles(ADMINISTRADOR, CONTABILIDAD))
 
 
 @router.post("/auth/login", responses={401: {"description": "Acceso no autorizado."}})
@@ -81,3 +88,40 @@ def cambiar_perfil(usuario_id: int, datos: CambioPerfil, db: BaseDatos) -> Usuar
 )
 def cambiar_estado(usuario_id: int, datos: CambioEstado, db: BaseDatos) -> Usuario:
     return service.cambiar_estado(db, usuario_id, datos.activo)
+
+
+@router.get("/cuentas-contables", response_model=list[CuentaPublica], dependencies=[consulta_contable], responses=ADMIN)
+def consultar_cuentas(db: BaseDatos) -> list[CuentaContable]:
+    return repository.listar_cuentas(db)
+
+
+@router.post(
+    "/cuentas-contables", response_model=CuentaPublica, status_code=201,
+    dependencies=[solo_administrador], responses=CAMBIO_CONFIGURACION,
+)
+def registrar_cuenta(datos: DatosCuenta, db: BaseDatos) -> CuentaContable:
+    return service.registrar_cuenta(db, datos)
+
+
+@router.put(
+    "/cuentas-contables/{cuenta_id}", response_model=CuentaPublica,
+    dependencies=[solo_administrador], responses=CAMBIO_CONFIGURACION,
+)
+def actualizar_cuenta(cuenta_id: int, datos: DatosCuenta, db: BaseDatos) -> CuentaContable:
+    return service.actualizar_cuenta(db, cuenta_id, datos)
+
+
+@router.get(
+    "/parametros-hotel", response_model=ParametrosPublicos,
+    dependencies=[solo_administrador], responses=CAMBIO_CONFIGURACION,
+)
+def consultar_parametros(db: BaseDatos) -> ParametrosHotel:
+    return service.consultar_parametros(db)
+
+
+@router.put(
+    "/parametros-hotel", response_model=ParametrosPublicos,
+    dependencies=[solo_administrador], responses=CAMBIO_CONFIGURACION,
+)
+def actualizar_parametros(datos: DatosParametros, db: BaseDatos) -> ParametrosHotel:
+    return service.actualizar_parametros(db, datos)

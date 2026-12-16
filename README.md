@@ -2,7 +2,7 @@
 
 Tarea T02.03 · Ingeniería de Software · Grupo 7
 
-API interna para recepción, administración y contabilidad de un hotel. El repositorio usa FastAPI, PostgreSQL, SQLAlchemy y Alembic. El primer módulo disponible es acceso y usuarios. El trabajo de los demás módulos se distribuye en el [plan](docs/plan.md).
+API interna para recepción, administración y contabilidad de un hotel. El repositorio usa FastAPI, PostgreSQL, SQLAlchemy y Alembic. El módulo de Configuración incluye acceso, usuarios, cuentas contables y parámetros del hotel. El trabajo de los demás módulos se distribuye en el [plan](docs/plan.md).
 
 ## Documentos del proyecto
 
@@ -46,6 +46,37 @@ Después de aplicar las migraciones, detén la API con Ctrl+C y crea el primer a
 3. Prueba `POST /api/v1/usuarios` con `nombre_completo`, `nombre_usuario`, `contrasena`, `perfil_codigo` y `activo`. Espera `201` con datos válidos y `409` si repites el nombre de usuario.
 
 El recorrido de ese ejemplo es **controlador → servicio → repositorio → PostgreSQL**. `schema.py` contiene los datos de entrada y salida, como los DTO en Spring Boot. El controlador recibe la petición, el servicio aplica las reglas y el repositorio consulta con SQLAlchemy.
+
+## Probar las cuentas y los parámetros
+
+Usa la sesión del administrador en Swagger. Crea primero una cuenta de ingreso con `POST /api/v1/cuentas-contables`.
+
+```json
+{
+  "codigo": "ING-01",
+  "nombre": "Ingresos por hospedaje",
+  "clasificacion": "ingreso",
+  "activo": true
+}
+```
+
+La respuesta devuelve el `id` de la cuenta. Úsalo como `cuenta_hospedaje_id` en `PUT /api/v1/parametros-hotel`.
+
+```json
+{
+  "nombre_comercial": "Hotel de prueba",
+  "direccion": "Dirección de prueba",
+  "telefono": "070000000",
+  "moneda": "USD",
+  "zona_horaria": "America/Guayaquil",
+  "hora_entrada": "14:00",
+  "hora_salida": "11:00",
+  "impuesto": "15.00",
+  "cuenta_hospedaje_id": 1
+}
+```
+
+Sustituye el `1` por el ID que recibiste. Consulta lo guardado con `GET /api/v1/parametros-hotel`. Para ver la validación, envía otra vez el mismo cuerpo con `hora_entrada` igual a `25:00`. La API devuelve `422` y conserva los valores anteriores. El catálogo inicial admite USD y EUR. El 15 % es solo un valor para el ejemplo.
 
 ## Trabajar en equipo
 

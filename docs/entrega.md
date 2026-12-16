@@ -27,4 +27,11 @@ Usar el patrón `T02_03_Grupo7_Apellido1Nombre1.pdf` al exportar el informe de c
 - **Respuesta incorporada.** Migración de usuarios, perfiles y sesiones. Controlador, servicio y repositorio de acceso. Para el anexo, usar `registrar_usuario()` como fragmento de referencia. [Código del servicio](../app/configuracion/service.py).
 - **Revisión inicial del fragmento.** El controlador exige perfil administrador, el servicio comprueba el perfil de destino y la base impone unicidad de usuario. Se incluye el manejo del conflicto tras revertir la transacción y se usa Argon2 para guardar la contraseña. Las respuestas de validación omiten los datos recibidos para proteger la contraseña. Daniel debe contrastar este fragmento con la SRS y registrar las correcciones que personalmente incorpore al revisar su entrega.
 
+## Uso de IA en BE-02
+
+- **Herramienta y alcance.** OpenAI Codex, plan de cuentas y parámetros generales.
+- **Prompt recibido.** «Listo, sigamos con mi parte que falta, BE-02, con código sencillo.»
+- **Respuesta incorporada.** Rutas del plan de cuentas, actualización conjunta de parámetros y funciones para proteger moneda y cuentas cuando Facturación y Movimientos guarden sus operaciones. [Código de Configuración](../app/configuracion/service.py)
+- **Revisión inicial del fragmento.** `actualizar_parametros()` concentra las reglas de moneda y cuenta de hospedaje en el servicio. El controlador valida los formatos y el repositorio bloquea las filas que coordina el servicio. La comprobación de la cuenta ocurre antes de guardar cualquier valor. El registro del primer uso de cuentas y moneda comparte transacción con el servicio que lo llama. El equipo debe incorporar ese contrato al implementar cobros, gastos y facturas.
+
 Para documentar los siguientes usos, cada integrante registra herramienta, tarea, prompt exacto, respuesta usada o enlace al fragmento, revisión crítica y correcciones incorporadas. Si trabajó sin IA, consigna su declaración en el anexo.

@@ -7,8 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.configuracion import repository
-from app.configuracion.model import ADMINISTRADOR, Perfil, Sesion, Usuario
-from app.configuracion.schema import Credenciales, UsuarioNuevo
+from app.configuracion.model import ADMINISTRADOR, CuentaContable, Moneda, ParametrosHotel, Perfil, Sesion, Usuario
+from app.configuracion.schema import Credenciales, DatosCuenta, DatosParametros, UsuarioNuevo
 
 INACTIVIDAD_MAXIMA = timedelta(minutes=15)
 HASH_CLAVES = PasswordHash.recommended()
@@ -136,3 +136,93 @@ def obtener_usuario_bloqueado(db: Session, usuario_id: int) -> Usuario:
 def proteger_ultimo_administrador(db: Session, usuario: Usuario) -> None:
     if usuario.activo and usuario.perfil_codigo == ADMINISTRADOR and repository.contar_administradores_activos(db) <= 1:
         raise Conflicto("Debe quedar al menos un administrador activo.")
+
+
+def registrar_cuenta(db: Session, datos: DatosCuenta) -> CuentaContable:
+    cuenta = CuentaContable(**datos.model_dump())
+    db.add(cuenta)
+    guardar_cuenta(db)
+    return cuenta
+
+
+def actualizar_cuenta(db: Session, cuenta_id: int, datos: DatosCuenta) -> CuentaContable:
+    cuenta = obtener_cuenta_bloqueada(db, cuenta_id)
+    cambia_identidad = cuenta.codigo != datos.codigo or cuenta.clasificacion != datos.clasificacion
+    if cuenta.tiene_movimientos and cambia_identidad:
+        raise Conflicto("Una cuenta con movimientos conserva su código y clasificación.")
+
+    cuenta.codigo = datos.codigo
+    cuenta.nombre = datos.nombre
+    cuenta.clasificacion = datos.clasificacion
+    cuenta.activo = datos.activo
+    guardar_cuenta(db)
+    return cuenta
+
+
+def guardar_cuenta(db: Session) -> None:
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        if error.orig.diag.constraint_name == "uq_cuenta_contable_codigo":
+            raise Conflicto("El código de cuenta ya está registrado.") from error
+        raise
+
+
+def obtener_cuenta_bloqueada(db: Session, cuenta_id: int) -> CuentaContable:
+    cuenta = repository.bloquear_cuenta(db, cuenta_id)
+    if cuenta is None:
+        raise RecursoInexistente("La cuenta contable indicada no existe.")
+    return cuenta
+
+
+def consultar_parametros(db: Session, *, bloquear: bool = False) -> ParametrosHotel:
+    parametros = repository.obtener_parametros(db, bloquear=bloquear)
+    if parametros is None or parametros.nombre_comercial is None:
+        raise RecursoInexistente("Completa primero los parámetros del hotel.")
+    return parametros
+
+
+def actualizar_parametros(db: Session, datos: DatosParametros) -> ParametrosHotel:
+    # Se bloquea la fila del hotel antes de elegir la cuenta, también en los cobros.
+    parametros = repository.obtener_parametros(db, bloquear=True)
+    if parametros is None:
+        raise RecursoInexistente("Aplica las migraciones para inicializar los parámetros.")
+    if parametros.tiene_operaciones_monetarias and parametros.moneda != datos.moneda:
+        raise Conflicto("La moneda queda fija cuando existen operaciones monetarias.")
+    if db.get(Moneda, datos.moneda) is None:
+        raise RecursoInexistente("La moneda indicada no está en el catálogo.")
+    cuenta = obtener_cuenta_bloqueada(db, datos.cuenta_hospedaje_id)
+    validar_cuenta_activa(cuenta, "ingreso")
+
+    for campo, valor in datos.model_dump().items():
+        setattr(parametros, campo, valor)
+    db.commit()
+    return parametros
+
+
+def validar_cuenta_activa(cuenta: CuentaContable, clasificacion: str) -> None:
+    if not cuenta.activo or cuenta.clasificacion != clasificacion:
+        raise Conflicto(f"Selecciona una cuenta activa de tipo {clasificacion}.")
+
+
+def preparar_operacion_monetaria(db: Session) -> ParametrosHotel:
+    """Usar la misma sesión y transacción en la que se guarda la operación."""
+    parametros = consultar_parametros(db, bloquear=True)
+    parametros.tiene_operaciones_monetarias = True
+    return parametros
+
+
+def preparar_cuenta_para_movimiento(
+    db: Session, clasificacion: str, cuenta_id: int | None = None
+) -> CuentaContable:
+    """Conservar el uso de la cuenta en la misma transacción del nuevo movimiento."""
+    parametros = consultar_parametros(db, bloquear=True)
+    cuenta_id = cuenta_id if cuenta_id is not None else parametros.cuenta_hospedaje_id
+    if cuenta_id is None:
+        raise RecursoInexistente("Configura una cuenta de ingreso para hospedaje.")
+    cuenta = obtener_cuenta_bloqueada(db, cuenta_id)
+    validar_cuenta_activa(cuenta, clasificacion)
+    parametros.tiene_operaciones_monetarias = True
+    cuenta.tiene_movimientos = True
+    return cuenta

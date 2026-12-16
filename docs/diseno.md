@@ -36,6 +36,20 @@ Los controladores pueden reutilizar `Depends(usuario_actual)` para exigir sesió
 
 La migración `0001` incorpora el catálogo de perfiles y las tablas de usuario y sesión. Las contraseñas se guardan con Argon2. La API emite un token aleatorio para Swagger y guarda su huella en PostgreSQL. Cada petición protegida consulta el perfil vigente y actualiza la última actividad. Transcurridos 15 minutos de inactividad la sesión caduca. Desactivar una cuenta revoca sus sesiones y conserva el mismo ID.
 
+## Contrato disponible de cuentas y parámetros
+
+La migración `0002` crea `cuenta_contable`, el catálogo inicial de monedas USD y EUR y la fila única de `parametros_hotel`. El administrador completa su configuración desde Swagger. Los cambios se guardan en conjunto después de validar la moneda, los campos y la cuenta de ingreso. Administración mantiene el plan de cuentas y contabilidad puede consultarlo.
+
+Los servicios de facturación y movimientos usarán las siguientes funciones de `app/configuracion/service.py` con la **misma sesión** en la que guardan su operación.
+
+| Operación | Llamada |
+| --- | --- |
+| Emitir una factura | `preparar_operacion_monetaria(db)` devuelve los parámetros que deben quedar registrados en la operación, como moneda e impuesto. |
+| Registrar el ingreso de un cobro | `preparar_cuenta_para_movimiento(db, "ingreso")` devuelve la cuenta de hospedaje activa. |
+| Registrar un gasto | `preparar_cuenta_para_movimiento(db, "gasto", cuenta_id)` valida la cuenta seleccionada y devuelve su ID. |
+
+Las funciones dejan los cambios pendientes hasta el `commit` de la operación original. Así se conserva la moneda después de la primera operación monetaria y el código y la clasificación de una cuenta después de su primer movimiento. Si se revierte la transacción, también se revierten esas marcas. Cada movimiento guardará una clave foránea a `cuenta_contable.id`. Para un reverso se reutiliza la cuenta del movimiento original según RF-MOV-03, incluso si quedó inactiva. Si se desactiva la cuenta elegida para hospedaje, un nuevo cobro queda bloqueado hasta seleccionar una cuenta de ingreso activa.
+
 ## Fuentes del proyecto
 
 | Documento | Apartados de consulta |

@@ -15,7 +15,10 @@ from sqlalchemy.schema import CreateSchema, DropSchema
 
 from app.configuracion.model import ADMINISTRADOR, Sesion, Usuario
 from app.configuracion.schema import UsuarioNuevo
-from app.configuracion.service import crear_administrador_inicial, hash_token
+from app.configuracion.service import (
+    Conflicto, crear_administrador_inicial, hash_token, preparar_cuenta_para_movimiento,
+    preparar_operacion_monetaria,
+)
 from app.database import create_database_engine
 from app.main import create_app
 
@@ -144,3 +147,106 @@ class ConfiguracionTest(unittest.IsolatedAsyncioTestCase):
             self.client.patch(f"{API}/usuarios/{creada.json()['id']}/estado", json={"activo": False}, headers=segundo),
         )
         self.assertEqual(sorted(r.status_code for r in respuestas), [200, 409])
+
+    def datos_cuenta(self, codigo: str = "ING-01", clasificacion: str = "ingreso", activo: bool = True) -> dict:
+        return {"codigo": codigo, "nombre": "Cuenta de prueba", "clasificacion": clasificacion, "activo": activo}
+
+    async def crear_cuenta(self, **opciones) -> int:
+        datos = self.datos_cuenta(**opciones)
+        respuesta = await self.client.post(f"{API}/cuentas-contables", json=datos, headers=self.admin)
+        self.assertEqual(respuesta.status_code, 201, respuesta.text)
+        return respuesta.json()["id"]
+
+    def datos_parametros(self, cuenta_id: int) -> dict:
+        return {
+            "nombre_comercial": "Hotel de prueba", "direccion": "Dirección de prueba", "telefono": "070000000",
+            "moneda": "USD", "zona_horaria": "America/Guayaquil", "hora_entrada": "14:00",
+            "hora_salida": "11:00", "impuesto": "15.00", "cuenta_hospedaje_id": cuenta_id,
+        }
+
+    async def actualizar_parametros(self, datos: dict):
+        return await self.client.put(f"{API}/parametros-hotel", json=datos, headers=self.admin)
+
+    async def test_plan_de_cuentas_rechaza_duplicados_y_respeta_perfiles(self) -> None:
+        cuenta_id = await self.crear_cuenta(codigo="  ing-01 ")
+        datos = self.datos_cuenta()
+        duplicado = await self.client.post(f"{API}/cuentas-contables", json=datos, headers=self.admin)
+        self.assertEqual(duplicado.status_code, 409)
+        invalida = await self.client.post(
+            f"{API}/cuentas-contables", json={**datos, "clasificacion": "otra"}, headers=self.admin
+        )
+        self.assertEqual(invalida.status_code, 422)
+        await self.client.post(
+            f"{API}/usuarios", json=self.datos_usuario("contador", "contabilidad"), headers=self.admin
+        )
+        contador = await self.login("contador")
+        listado = await self.client.get(f"{API}/cuentas-contables", headers=contador)
+        self.assertEqual(listado.status_code, 200)
+        self.assertEqual([(c["id"], c["codigo"]) for c in listado.json()], [(cuenta_id, "ING-01")])
+        alta = await self.client.post(f"{API}/cuentas-contables", json=datos, headers=contador)
+        self.assertEqual(alta.status_code, 403)
+        cambios = {"codigo": "ING-02", "clasificacion": "gasto"}
+        modificada = await self.client.put(
+            f"{API}/cuentas-contables/{cuenta_id}", json={**datos, **cambios}, headers=self.admin
+        )
+        self.assertEqual(modificada.status_code, 200)
+        self.assertEqual(modificada.json()["clasificacion"], "gasto")
+
+    async def test_parametros_validan_y_rechazan_cambios_parciales(self) -> None:
+        self.assertEqual((await self.client.get(f"{API}/parametros-hotel", headers=self.admin)).status_code, 404)
+        cuenta_id = await self.crear_cuenta()
+        gasto_id = await self.crear_cuenta(codigo="GAS-01", clasificacion="gasto")
+        inactiva_id = await self.crear_cuenta(codigo="ING-02", activo=False)
+        datos = self.datos_parametros(cuenta_id)
+        inicial = await self.actualizar_parametros(datos)
+        self.assertEqual(inicial.status_code, 200, inicial.text)
+        self.assertEqual(inicial.json()["impuesto"], "15.00")
+
+        for cambio, estado in (
+            ({"hora_entrada": "25:00"}, 422),
+            ({"zona_horaria": "Zona/Incorrecta"}, 422),
+            ({"impuesto": 101}, 422),
+            ({"moneda": "ZZZ"}, 404),
+            ({"cuenta_hospedaje_id": gasto_id}, 409),
+            ({"cuenta_hospedaje_id": inactiva_id}, 409),
+        ):
+            respuesta = await self.actualizar_parametros({**datos, "nombre_comercial": "Cambio rechazado", **cambio})
+            self.assertEqual(respuesta.status_code, estado, respuesta.text)
+        consulta = await self.client.get(f"{API}/parametros-hotel", headers=self.admin)
+        self.assertEqual(consulta.json(), inicial.json())
+
+    async def test_movimiento_protege_historial_y_moneda_en_la_misma_transaccion(self) -> None:
+        cuenta_id = await self.crear_cuenta()
+        datos = self.datos_parametros(cuenta_id)
+        self.assertEqual((await self.actualizar_parametros(datos)).status_code, 200)
+        with Session(self.engine) as db:
+            cuenta = preparar_cuenta_para_movimiento(db, "ingreso")
+            self.assertEqual(cuenta.id, cuenta_id)
+            db.rollback()
+
+        datos["moneda"] = "EUR"
+        self.assertEqual((await self.actualizar_parametros(datos)).status_code, 200)
+        ruta = f"{API}/cuentas-contables/{cuenta_id}"
+        cuenta_editada = {**self.datos_cuenta(), "codigo": "ING-03"}
+        cambiada = await self.client.put(ruta, json=cuenta_editada, headers=self.admin)
+        self.assertEqual(cambiada.status_code, 200)
+        with Session(self.engine) as db:
+            configurar_factura = preparar_operacion_monetaria(db)
+            self.assertEqual(configurar_factura.moneda, "EUR")
+            preparar_cuenta_para_movimiento(db, "ingreso")
+            db.commit()
+
+        bloqueada = await self.actualizar_parametros({**datos, "moneda": "USD"})
+        self.assertEqual(bloqueada.status_code, 409)
+        for cambio in ({"codigo": "ING-04"}, {"clasificacion": "gasto"}):
+            bloqueada = await self.client.put(ruta, json={**cuenta_editada, **cambio}, headers=self.admin)
+            self.assertEqual(bloqueada.status_code, 409)
+        actualizada = await self.client.put(
+            ruta, json={**cuenta_editada, "nombre": "Histórica", "activo": False}, headers=self.admin
+        )
+        self.assertEqual(actualizada.status_code, 200)
+        self.assertTrue(actualizada.json()["tiene_movimientos"])
+        self.assertFalse(actualizada.json()["activo"])
+        with Session(self.engine) as db:
+            with self.assertRaises(Conflicto):
+                preparar_cuenta_para_movimiento(db, "ingreso")
