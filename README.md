@@ -8,7 +8,7 @@ API interna para recepción, administración y contabilidad de un hotel. El repo
 
 - [SRS T02.01 · Especificación de requerimientos (PDF)](docs/referencias/T02_01_Grupo7.pdf)
 - [SDD T02.02 · Descripción del diseño (PDF)](docs/referencias/T02_02_Grupo7_BarrosDaniel.pdf)
-- [Resultados de BE-01 y BE-02 y registro de uso de IA](docs/entrega.md)
+- [Avances por integrante](docs/avances/)
 
 ## Arranque local con PostgreSQL
 
@@ -85,7 +85,7 @@ Sustituye el `1` por el ID que recibiste. Consulta lo guardado con `GET /api/v1/
 2. Abre una rama desde `main` con su ID. Por ejemplo, `git switch -c feature/be-03-habitaciones`.
 3. Usa los [acuerdos de diseño](docs/diseno.md) para nombrar rutas, mantener las capas y coordinar transacciones.
 4. Compara los criterios de aceptación con la SRS, comprueba la documentación OpenAPI y vincula la tarea con la contribución de código.
-5. Registra la evidencia que corresponda en la [guía de entrega e IA](docs/entrega.md).
+5. Guarda tus avances, pruebas y usos de IA en tu archivo de la [carpeta de avances](docs/avances/). Consulta la [guía de entrega común](docs/entrega.md).
 
 Ejecuta las pruebas iniciales con estas dependencias de desarrollo.
 
