@@ -8,6 +8,7 @@ API interna para recepción, administración y contabilidad de un hotel. El repo
 
 - [SRS T02.01 · Especificación de requerimientos (PDF)](docs/referencias/T02_01_Grupo7.pdf)
 - [SDD T02.02 · Descripción del diseño (PDF)](docs/referencias/T02_02_Grupo7_BarrosDaniel.pdf)
+- [Resultados de BE-01 y BE-02 y registro de uso de IA](docs/entrega.md)
 
 ## Arranque local con PostgreSQL
 

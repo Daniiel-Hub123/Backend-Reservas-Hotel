@@ -13,6 +13,19 @@ La consigna pide un repositorio con el backend y un PDF individual cargado en AV
 
 Usar el patrón `T02_03_Grupo7_Apellido1Nombre1.pdf` al exportar el informe de cada integrante. El grupo incorporará el enlace del repositorio compartido cuando tenga su URL.
 
+## Pruebas manuales de Daniel Barros
+
+Daniel ejecutó estos casos en Swagger con su instalación local de PostgreSQL y confirmó los resultados. Las pruebas variaron permisos, datos de entrada y parámetros del hotel para comprobar los cambios guardados y las respuestas de error.
+
+| Módulo y prueba | Resultado esperado | Resultado obtenido |
+| --- | --- | --- |
+| **BE-01.** Registrar un usuario y repetir el mismo envío. | `201` al crear la cuenta y `409` al repetir el nombre. | El primer envío devolvió `201` y el duplicado se rechazó con `409`. |
+| **BE-01.** Cambiar el perfil, desactivar y reactivar la cuenta de prueba. | El perfil nuevo se aplica en la siguiente operación con el mismo token. El acceso devuelve `401` mientras la cuenta está inactiva y vuelve a funcionar al reactivarla. | Se reflejó el nuevo perfil. La cuenta inactiva perdió el acceso y pudo iniciar sesión al reactivarla. |
+| **BE-02.** Crear, consultar y actualizar una cuenta contable. | `201` al crearla, `200` al consultar y actualizar, y `409` al repetir su código. | La cuenta apareció en el plan, el cambio de nombre quedó guardado y el código duplicado se rechazó. |
+| **BE-02.** Guardar los parámetros y volver a enviarlos con un nombre distinto y la hora `25:00`. | `200` con datos válidos. El cambio inválido devuelve `422`, indica el formato `HH:MM` y conserva los valores anteriores. | Se guardaron los datos válidos. La hora inválida devolvió `422` y la consulta posterior conservó el nombre y la hora anteriores. |
+
+Durante la revisión técnica también pasaron las 10 pruebas automatizadas con una instancia temporal de PostgreSQL. [Pruebas del repositorio](../tests)
+
 ## Registro inicial de IA
 
 - **Herramienta y alcance.** OpenAI Codex, preparación del repositorio, plan y código inicial.
@@ -33,5 +46,18 @@ Usar el patrón `T02_03_Grupo7_Apellido1Nombre1.pdf` al exportar el informe de c
 - **Prompt recibido.** «Listo, sigamos con mi parte que falta, BE-02, con código sencillo.»
 - **Respuesta incorporada.** Rutas del plan de cuentas, actualización conjunta de parámetros y funciones para proteger moneda y cuentas cuando Facturación y Movimientos guarden sus operaciones. [Código de Configuración](../app/configuracion/service.py)
 - **Revisión inicial del fragmento.** `actualizar_parametros()` concentra las reglas de moneda y cuenta de hospedaje en el servicio. El controlador valida los formatos y el repositorio bloquea las filas que coordina el servicio. La comprobación de la cuenta ocurre antes de guardar cualquier valor. El registro del primer uso de cuentas y moneda comparte transacción con el servicio que lo llama. El equipo debe incorporar ese contrato al implementar cobros, gastos y facturas.
+
+## Uso de IA en la verificación de BE-01 y BE-02
+
+- **Herramienta y alcance.** OpenAI Codex. Revisión de los endpoints de ambos módulos, variación de parámetros para comprobar los formatos de los campos y verificación de respuestas ante errores de entrada.
+- **Prompt recibido.** «Listo, ahora si ayudame a probar todo, necesito revisar el codigo y la funcionalidad antes de subir el repo».
+- **Respuesta obtenida.** Codex probó los endpoints con PostgreSQL, sustituyó el mensaje genérico por indicaciones en español para corregir el campo y añadió comprobaciones de regresión. Este fragmento de `mensaje_validacion()` muestra la corrección para las horas. [Código del manejo de validación](../app/main.py)
+
+```python
+if campo in ("hora_entrada", "hora_salida"):
+    return "Usa el formato HH:MM de 24 horas, por ejemplo 14:00."
+```
+
+**Revisión crítica.** La validación de formato se mantiene en el esquema de entrada. La capa HTTP indica cómo corregir el campo y omite el valor recibido para evitar devolver contraseñas. El servicio aplica las reglas del hotel, como exigir una cuenta de ingreso activa, antes de guardar. Se corrigió el mensaje genérico y se rechazaron los caracteres nulos en textos destinados a PostgreSQL. Daniel comprobó en Swagger que enviar `25:00` devuelve `422` y conserva los parámetros previos.
 
 Para documentar los siguientes usos, cada integrante registra herramienta, tarea, prompt exacto, respuesta usada o enlace al fragmento, revisión crítica y correcciones incorporadas. Si trabajó sin IA, consigna su declaración en el anexo.
