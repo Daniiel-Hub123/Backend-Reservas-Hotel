@@ -2,55 +2,105 @@
 
 Tarea T02.03 · Ingeniería de Software · Grupo 7
 
-API interna para recepción, administración y contabilidad de un hotel. El repositorio usa FastAPI, PostgreSQL, SQLAlchemy y Alembic. El módulo de Configuración incluye acceso, usuarios, cuentas contables y parámetros del hotel. El trabajo de los demás módulos se distribuye en el [plan](docs/plan.md).
+API interna para un hotel con FastAPI y PostgreSQL. Ya están disponibles el acceso, los usuarios, las cuentas contables y los parámetros del hotel. El siguiente bloque es el [catálogo de habitaciones de Xavier](#xavier-y-be-03).
 
-## Documentos del proyecto
+## Arranque en Windows
 
-- [SRS T02.01 · Especificación de requerimientos (PDF)](docs/referencias/T02_01_Grupo7.pdf)
-- [SDD T02.02 · Descripción del diseño (PDF)](docs/referencias/T02_02_Grupo7_BarrosDaniel.pdf)
-- [Avances por integrante](docs/avances/)
+### 1. Clona el repositorio
 
-## Arranque local con PostgreSQL
-
-Instala Python 3.14 y PostgreSQL. En pgAdmin, crea un rol de acceso para la aplicación y una base vacía llamada `reservas_hotel` con ese rol como propietario. En PowerShell, desde el repositorio, define tu URL y arranca la API.
+Ten instalados **Git**, **Python 3.14** y **PostgreSQL**. Esta guía usa **pgAdmin** para crear la base. Abre PowerShell y sustituye `URL_DEL_REPOSITORIO` por el enlace compartido por el grupo.
 
 ```powershell
-$env:DATABASE_URL = 'postgresql+psycopg://hotel_app:TU_CLAVE@127.0.0.1:5432/reservas_hotel'
+git clone 'URL_DEL_REPOSITORIO' reservas-hotel
+cd reservas-hotel
+python --version
+```
+
+### 2. Crea una base vacía en pgAdmin
+
+1. Abre pgAdmin y conéctate a tu servidor PostgreSQL local.
+2. En el panel izquierdo, haz clic derecho en **Databases → Create → Database**.
+3. Escribe `reservas_hotel` en **Database**. En **Owner**, elige la cuenta con la que te conectarás desde PowerShell, por ejemplo `postgres`. Pulsa **Save**.
+
+Cada integrante crea su propia base local. El script de arranque creará las tablas y cargará los perfiles iniciales mediante Alembic.
+
+### 3. Conecta PostgreSQL y arranca FastAPI
+
+En PowerShell, desde la raíz del repositorio, cambia `postgres` si elegiste otro propietario. Introduce la contraseña del usuario de **PostgreSQL** cuando PowerShell la pida. El ejemplo usa el puerto local `5432`.
+
+```powershell
+$credencialPg = Get-Credential -UserName 'postgres' -Message 'Contraseña de PostgreSQL'
+$clavePgUrl = [uri]::EscapeDataString($credencialPg.GetNetworkCredential().Password)
+$env:DATABASE_URL = "postgresql+psycopg://$($credencialPg.UserName):${clavePgUrl}@127.0.0.1:5432/reservas_hotel"
+Remove-Variable credencialPg, clavePgUrl
 .\iniciar.cmd
 ```
 
-Reemplaza `TU_CLAVE` por tu contraseña local y codifica los caracteres reservados de la URL. Mantén la variable en la terminal. El script prepara el entorno, instala las dependencias, aplica las migraciones y arranca FastAPI. Alembic crea las tablas y los tres perfiles iniciales.
+`iniciar.cmd` prepara `.venv`, instala las dependencias, aplica las migraciones pendientes y arranca la API. Mantén esa terminal abierta. La primera instalación de dependencias requiere conexión a Internet. La URL queda configurada para esa terminal. Si la cierras, vuelve a definirla al arrancar.
 
-En macOS o Linux, define `DATABASE_URL` con `export` y ejecuta estos comandos desde la raíz.
+Abre [Swagger](http://127.0.0.1:8000/docs) y ejecuta `GET /salud/base-de-datos` con **Try it out → Execute**. El resultado esperado es `200` con `{"estado":"disponible"}`.
 
-```bash
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m alembic upgrade head
-python -m uvicorn app.main:app --reload
-```
+### 4. Crea tu administrador e inicia sesión
 
-Abre [Swagger en el puerto 8000](http://127.0.0.1:8000/docs). Ejecuta `GET /salud/base-de-datos` para verificar la conexión. El estado esperado con PostgreSQL disponible es `200`.
-
-## Probar el módulo de usuarios
-
-Después de aplicar las migraciones, detén la API con Ctrl+C y crea el primer administrador desde la misma terminal. Escribe su contraseña cuando el programa la pida.
+En una base recién creada, detén el servidor con **Ctrl+C** y ejecuta lo siguiente desde la **misma terminal**. El comando te pide un nombre completo, un nombre de usuario y una contraseña para entrar a la aplicación.
 
 ```powershell
 .\.venv\Scripts\python.exe -m app.configuracion.crear_admin
 .\iniciar.cmd
 ```
 
-1. En Swagger, ejecuta `POST /api/v1/auth/login` con `nombre_usuario` y `contrasena` del administrador.
-2. Copia el campo `token` de la respuesta y pégalo en **Authorize**. Ejecuta `GET /api/v1/perfiles` para consultar los códigos disponibles.
-3. Prueba `POST /api/v1/usuarios` con `nombre_completo`, `nombre_usuario`, `contrasena`, `perfil_codigo` y `activo`. Espera `201` con datos válidos y `409` si repites el nombre de usuario.
+1. Abre Swagger y ejecuta `POST /api/v1/auth/login`. Usa los campos `nombre_usuario` y `contrasena` con la cuenta de la aplicación que acabas de crear.
+2. Copia el campo `token` de la respuesta y pega su valor en **Authorize**. Swagger añadirá el prefijo `Bearer`.
+3. Ejecuta `GET /api/v1/auth/me`. Debe devolver `200` con `perfil_codigo` igual a `administrador`.
 
-El recorrido de ese ejemplo es **controlador → servicio → repositorio → PostgreSQL**. `schema.py` contiene los datos de entrada y salida, como los DTO en Spring Boot. El controlador recibe la petición, el servicio aplica las reglas y el repositorio consulta con SQLAlchemy.
+La contraseña que usaste en el paso 3 conecta FastAPI a PostgreSQL. La que elegiste en el paso 4 te permite entrar a la API.
 
-## Probar las cuentas y los parámetros
+### Si algo falla
 
-Usa la sesión del administrador en Swagger. Crea primero una cuenta de ingreso con `POST /api/v1/cuentas-contables`.
+| Lo que ves | Qué revisar |
+| --- | --- |
+| PowerShell no reconoce `python`. | Instala Python 3.14 o comprueba que el comando está disponible en una terminal nueva. |
+| El script pide `DATABASE_URL`. | Repite el paso 3 en la terminal desde la cual arrancas la API. |
+| Alembic indica un error de conexión. | Comprueba que PostgreSQL esté activo y que coincidan el puerto, el nombre `reservas_hotel` y la cuenta propietaria. Prueba esas credenciales en pgAdmin. |
+| Swagger responde `401` en una ruta protegida. | Inicia sesión otra vez y actualiza el token en **Authorize**. |
+| La API responde `503` al consultar la base de datos. | Comprueba que el servidor PostgreSQL siga activo y reinicia FastAPI si cambiaste la URL de conexión. |
+
+## Xavier y BE-03
+
+Cuando Swagger devuelva `200` en `GET /salud/base-de-datos`, crea tu rama desde `main`.
+
+```powershell
+git switch -c feature/be-03-habitaciones
+```
+
+1. **Empieza por RF-RES-02.** Implementa el catálogo bajo `/api/v1/habitaciones`. Registra número único, tipo, capacidad, tarifa por noche y estado operativo. Protege el alta y el cambio de estado para el perfil `administrador`.
+2. **Usa la base del repositorio.** Toma `app/configuracion/` como ejemplo de controlador, servicio, repositorio y modelo. Reutiliza la sesión de base de datos y los permisos del módulo de acceso. Agrega la tabla mediante una migración de Alembic encadenada a la última revisión de `main`. [Acuerdos de diseño](docs/diseno.md)
+3. **Prueba el catálogo en Swagger.** Registra la habitación `204` como doble, con capacidad `2`, tarifa `65.00` y estado habilitada. Verifica el rechazo de un número duplicado y de una capacidad menor o igual a cero.
+4. **Continúa con RF-RES-01.** Configura los horarios del hotel en Swagger con los datos de BE-02. Agrega la consulta de disponibilidad y coordina con BE-04 las consultas de reservas confirmadas o en curso. Una habitación en mantenimiento queda fuera. Si una reserva termina el día 12, otra puede empezar ese mismo día. [Datos de ejemplo](#datos-de-ejemplo-para-swagger) · [Plan de trabajo](docs/plan.md)
+
+Guarda tu avance, los resultados de las pruebas y tu registro de IA en `docs/avances/xavier-siguachi.md`. [Carpeta de avances](docs/avances/)
+
+## Datos de ejemplo para Swagger
+
+Los siguientes casos corresponden a los módulos que ya están disponibles. Usa el token del administrador.
+
+### Usuarios · BE-01
+
+En `POST /api/v1/usuarios`, envía un usuario de prueba. Un alta válida devuelve `201` y repetir el nombre de usuario devuelve `409`.
+
+```json
+{
+  "nombre_completo": "Recepcionista de prueba",
+  "nombre_usuario": "recepcion.demo",
+  "contrasena": "DemoRecepcion2026",
+  "perfil_codigo": "recepcionista",
+  "activo": true
+}
+```
+
+### Cuentas y parámetros · BE-02
+
+Ejecuta `POST /api/v1/cuentas-contables` y guarda el `id` que devuelve.
 
 ```json
 {
@@ -61,7 +111,7 @@ Usa la sesión del administrador en Swagger. Crea primero una cuenta de ingreso 
 }
 ```
 
-La respuesta devuelve el `id` de la cuenta. Úsalo como `cuenta_hospedaje_id` en `PUT /api/v1/parametros-hotel`.
+Ejecuta `PUT /api/v1/parametros-hotel` reemplazando `1` por el `id` de la cuenta de ingreso. El impuesto del ejemplo es un dato de prueba.
 
 ```json
 {
@@ -77,21 +127,39 @@ La respuesta devuelve el `id` de la cuenta. Úsalo como `cuenta_hospedaje_id` en
 }
 ```
 
-Sustituye el `1` por el ID que recibiste. Consulta lo guardado con `GET /api/v1/parametros-hotel`. Para ver la validación, envía otra vez el mismo cuerpo con `hora_entrada` igual a `25:00`. La API devuelve `422` y conserva los valores anteriores. El catálogo inicial admite USD y EUR. El 15 % es solo un valor para el ejemplo.
+Consulta `GET /api/v1/parametros-hotel`. Si reenvías el `PUT` con la hora `25:00`, debe responder `422` y conservar los valores guardados. [Resultados de las pruebas de BE-01 y BE-02](docs/avances/daniel-barros.md)
 
-## Trabajar en equipo
+## Pruebas automatizadas
 
-1. Toma la tarea que corresponde a tu módulo en el [plan](docs/plan.md).
-2. Abre una rama desde `main` con su ID. Por ejemplo, `git switch -c feature/be-03-habitaciones`.
-3. Usa los [acuerdos de diseño](docs/diseno.md) para nombrar rutas, mantener las capas y coordinar transacciones.
-4. Compara los criterios de aceptación con la SRS, comprueba la documentación OpenAPI y vincula la tarea con la contribución de código.
-5. Guarda tus avances, pruebas y usos de IA en tu archivo de la [carpeta de avances](docs/avances/). Consulta la [guía de entrega común](docs/entrega.md).
-
-Ejecuta las pruebas iniciales con estas dependencias de desarrollo.
+Con `DATABASE_URL` definida para tu **base local de pruebas**, ejecuta estos comandos en PowerShell. El usuario de PostgreSQL debe tener permiso para crear esquemas. Las pruebas de integración crean y retiran sus propios esquemas.
 
 ```powershell
+$env:HOTEL_TEST_DATABASE_URL = $env:DATABASE_URL
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m unittest discover -s tests
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Para incluir las pruebas de acceso, define `HOTEL_TEST_DATABASE_URL` con la URL de una base de pruebas de PostgreSQL. El rol necesita permiso para crear esquemas temporales en esa base.
+## Arranque en macOS o Linux
+
+Crea la base de PostgreSQL del mismo modo. Desde la raíz del repositorio, con Python 3.14, define `DATABASE_URL` con tu usuario y contraseña de PostgreSQL. Codifica los caracteres reservados de la contraseña como en el paso 3.
+
+```bash
+export DATABASE_URL='postgresql+psycopg://postgres:TU_CLAVE@127.0.0.1:5432/reservas_hotel'
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m alembic upgrade head
+python -m app.configuracion.crear_admin
+python -m uvicorn app.main:app --reload
+```
+
+Ejecuta `crear_admin` una sola vez por base local.
+
+## Documentos del proyecto
+
+- [SRS T02.01 · Especificación de requerimientos (PDF)](docs/referencias/T02_01_Grupo7.pdf)
+- [SDD T02.02 · Descripción del diseño (PDF)](docs/referencias/T02_02_Grupo7_BarrosDaniel.pdf)
+- [Plan de trabajo por integrante](docs/plan.md)
+- [Acuerdos de diseño e integración](docs/diseno.md)
+- [Avances, pruebas y registros de IA](docs/avances/)
+- [Guía de entrega común](docs/entrega.md)
