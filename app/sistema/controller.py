@@ -13,11 +13,11 @@ def create_system_router(service: HealthService) -> APIRouter:
 
     @router.get(
         "/base-de-datos",
-        summary="Comprobar la conexión con PostgreSQL",
+        summary="Comprobar la conexión con la base de datos",
         responses={
             status.HTTP_503_SERVICE_UNAVAILABLE: {
                 "model": HealthStatus,
-                "description": "Base de datos sin configurar o inaccesible.",
+                "description": "Base de datos inaccesible.",
             }
         },
     )

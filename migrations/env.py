@@ -1,14 +1,10 @@
-import os
-
 from alembic import context
 
-from app.database import Base, create_database_engine
+from app.database import Base, create_database_engine, get_database_url
 
 
 def run_migrations() -> None:
-    database_url = os.getenv("DATABASE_URL")
-    if not database_url:
-        raise RuntimeError("Define DATABASE_URL antes de ejecutar las migraciones.")
+    database_url = get_database_url()
 
     if context.is_offline_mode():
         context.configure(url=database_url, target_metadata=Base.metadata)

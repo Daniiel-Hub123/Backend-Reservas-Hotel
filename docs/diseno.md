@@ -4,7 +4,7 @@ La SRS T02.01 fija el comportamiento y los criterios de aceptación. La SDD T02.
 
 ## Tecnología y capas
 
-La SDD propuso NestJS para el backend y PostgreSQL para datos. Esta implementación adopta **FastAPI**, que figura entre los frameworks permitidos en T02.03. Conserva **PostgreSQL** y la división en capas. Las pantallas quedan fuera de la entrega de construcción del backend.
+La SDD propuso NestJS para el backend y PostgreSQL para datos. Esta implementación adopta **FastAPI**, que figura entre los frameworks permitidos en T02.03, y conserva la división en capas. **SQLite** es la base local por defecto para desarrollar y probar los flujos de cada módulo. **PostgreSQL** es el motor de referencia de la SDD para integración. Ahí se verificarán los bloqueos por fila de reservas y pagos simultáneos y la medición de rendimiento. Las pantallas quedan fuera de la entrega de construcción del backend.
 
 Cada módulo puede seguir la distribución actual de `app/sistema`. El **controlador** traduce HTTP a una llamada de servicio y documenta las respuestas. El **servicio** aplica permisos y reglas, coordina repositorios y delimita la transacción de cada operación de negocio. El **repositorio** consulta y guarda datos con la sesión que recibe. El **modelo** define la entidad y su mapeo cuando corresponda. Cada módulo separa sus esquemas HTTP de sus entidades persistentes cuando necesite ambas representaciones.
 

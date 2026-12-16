@@ -1,25 +1,23 @@
-import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.database import create_database_engine
+from app.database import create_database_engine, get_database_url
 from app.sistema.controller import create_system_router
 from app.sistema.repository import DatabaseRepository
 from app.sistema.service import HealthService
 
 
 def create_app(database_url: str | None = None) -> FastAPI:
-    engine = create_database_engine(database_url) if database_url else None
+    engine = create_database_engine(database_url or get_database_url())
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         try:
             yield
         finally:
-            if engine is not None:
-                engine.dispose()
+            engine.dispose()
 
     api = FastAPI(
         title="API de reservas de hotel",
@@ -31,4 +29,4 @@ def create_app(database_url: str | None = None) -> FastAPI:
     return api
 
 
-app = create_app(os.getenv("DATABASE_URL"))
+app = create_app()

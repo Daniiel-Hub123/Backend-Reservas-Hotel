@@ -7,5 +7,7 @@ __pycache__/
 .coverage
 *.log
 *.dump
+/reservas_hotel.sqlite3
+/reservas_hotel.sqlite3-*
 .vscode/
 .idea/

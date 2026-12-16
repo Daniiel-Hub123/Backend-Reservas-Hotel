@@ -1,4 +1,7 @@
+import os
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from httpx import ASGITransport, AsyncClient
@@ -17,13 +20,21 @@ class SystemRoutesTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn("200", responses)
             self.assertIn("503", responses)
 
-    async def test_api_runs_without_database_configuration(self) -> None:
-        api = create_app()
-        async with AsyncClient(transport=ASGITransport(app=api), base_url="http://test") as client:
-            status = await client.get("/salud")
-            self.assertEqual(status.status_code, 200)
-            self.assertEqual(status.json(), {"estado": "disponible"})
-            await self.assert_database_unavailable(client)
+    async def test_api_creates_local_sqlite_file_without_database_url(self) -> None:
+        with TemporaryDirectory() as location:
+            database_file = Path(location) / "reservas_hotel.sqlite3"
+            url = f"sqlite:///{database_file.as_posix()}"
+            with patch.dict(os.environ, DATABASE_URL=""), patch("app.database.DEFAULT_DATABASE_URL", url):
+                api = create_app()
+                async with api.router.lifespan_context(api):
+                    async with AsyncClient(transport=ASGITransport(app=api), base_url="http://test") as client:
+                        status = await client.get("/salud")
+                        self.assertEqual(status.status_code, 200)
+                        database_status = await client.get("/salud/base-de-datos")
+                        self.assertEqual(database_status.status_code, 200)
+                        self.assertEqual(database_status.json(), {"estado": "disponible"})
+
+            self.assertTrue(database_file.is_file())
 
     async def test_database_error_returns_a_generic_503(self) -> None:
         api = create_app("postgresql+psycopg://usuario@localhost/hotel")
