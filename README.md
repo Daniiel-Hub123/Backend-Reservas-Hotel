@@ -4,6 +4,15 @@ Tarea T02.03 · Ingeniería de Software · Grupo 7
 
 API interna para un hotel con FastAPI y PostgreSQL. Ya están disponibles el acceso, los usuarios, las cuentas contables y los parámetros del hotel. El siguiente bloque es el [catálogo de habitaciones de Xavier](#xavier-y-be-03).
 
+## Documentos del proyecto
+
+- [SRS T02.01 · Especificación de requerimientos (PDF)](docs/referencias/T02_01_Grupo7.pdf)
+- [SDD T02.02 · Descripción del diseño (PDF)](docs/referencias/T02_02_Grupo7_BarrosDaniel.pdf)
+- [Plan de trabajo por integrante](docs/plan.md)
+- [Acuerdos de diseño e integración](docs/diseno.md)
+- [Avances, pruebas y registros de IA](docs/avances/)
+- [Guía de entrega común](docs/entrega.md)
+
 ## Arranque en Windows
 
 ### 1. Clona el repositorio
@@ -154,12 +163,3 @@ python -m uvicorn app.main:app --reload
 ```
 
 Ejecuta `crear_admin` una sola vez por base local.
-
-## Documentos del proyecto
-
-- [SRS T02.01 · Especificación de requerimientos (PDF)](docs/referencias/T02_01_Grupo7.pdf)
-- [SDD T02.02 · Descripción del diseño (PDF)](docs/referencias/T02_02_Grupo7_BarrosDaniel.pdf)
-- [Plan de trabajo por integrante](docs/plan.md)
-- [Acuerdos de diseño e integración](docs/diseno.md)
-- [Avances, pruebas y registros de IA](docs/avances/)
-- [Guía de entrega común](docs/entrega.md)
