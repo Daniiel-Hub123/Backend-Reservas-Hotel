@@ -15,6 +15,27 @@ from app.sistema.repository import DatabaseRepository
 from app.sistema.service import HealthService
 
 
+def mensaje_validacion(tipo: str, campo: object, contexto: dict) -> str:
+    if tipo == "missing":
+        return "Completa este campo."
+    if tipo == "string_too_short" or (tipo == "too_short" and campo == "contrasena"):
+        return f"Escribe al menos {contexto['min_length']} caracteres."
+    if tipo == "string_too_long" or (tipo == "too_long" and campo == "contrasena"):
+        return f"Escribe como máximo {contexto['max_length']} caracteres."
+    if campo in ("hora_entrada", "hora_salida"):
+        return "Usa el formato HH:MM de 24 horas, por ejemplo 14:00."
+    if campo == "impuesto":
+        return "Escribe un porcentaje entre 0 y 100 con hasta dos decimales."
+    if tipo == "literal_error" and campo == "clasificacion":
+        return "Elige activo, pasivo, patrimonio, ingreso o gasto."
+    return {
+        "bool_parsing": "Usa true o false.",
+        "string_type": "Escribe un texto.",
+        "texto_con_nulo": "Quita los caracteres nulos del texto.",
+        "zona_horaria_invalida": "Usa una zona horaria como America/Guayaquil.",
+    }.get(tipo, "Revisa el valor de este campo.")
+
+
 def create_app(database_url: str | None = None) -> FastAPI:
     url = database_url or get_database_url()
     engine = create_database_engine(url) if url else None
@@ -56,7 +77,11 @@ def create_app(database_url: str | None = None) -> FastAPI:
     async def solicitud_invalida(_: Request, error: RequestValidationError) -> JSONResponse:
         # El input original puede contener una contraseña.
         detalles = [
-            {"loc": dato["loc"], "type": dato["type"], "msg": "Revisa el valor de este campo."}
+            {
+                "loc": dato["loc"],
+                "type": dato["type"],
+                "msg": mensaje_validacion(dato["type"], dato["loc"][-1] if dato["loc"] else None, dato.get("ctx", {})),
+            }
             for dato in error.errors()
         ]
         return JSONResponse(status_code=422, content={"detail": detalles})

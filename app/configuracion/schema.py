@@ -2,10 +2,21 @@ from decimal import Decimal
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, SecretStr, StringConstraints, field_validator
+from pydantic_core import PydanticCustomError
 
-NombreUsuario = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=1, max_length=40)]
-CodigoPerfil = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=25)]
+
+def validar_texto_postgres(valor: object) -> object:
+    if isinstance(valor, str) and "\x00" in valor:
+        raise PydanticCustomError("texto_con_nulo", "Quita los caracteres nulos del texto.")
+    return valor
+
+
+TextoPostgres = Annotated[str, BeforeValidator(validar_texto_postgres)]
+NombreUsuario = Annotated[
+    TextoPostgres, StringConstraints(strip_whitespace=True, to_lower=True, min_length=1, max_length=40)
+]
+CodigoPerfil = Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, min_length=1, max_length=25)]
 
 
 class Credenciales(BaseModel):
@@ -14,7 +25,7 @@ class Credenciales(BaseModel):
 
 
 class UsuarioNuevo(Credenciales):
-    nombre_completo: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    nombre_completo: Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
     contrasena: SecretStr = Field(min_length=8, max_length=128)
     perfil_codigo: CodigoPerfil
     activo: bool
@@ -55,8 +66,8 @@ HoraHotel = Annotated[str, StringConstraints(pattern=r"^(?:[01][0-9]|2[0-3]):[0-
 
 
 class DatosCuenta(BaseModel):
-    codigo: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=25)]
-    nombre: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    codigo: Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=25)]
+    nombre: Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
     clasificacion: ClasificacionCuenta
     activo: bool
 
@@ -69,11 +80,11 @@ class CuentaPublica(DatosCuenta):
 
 
 class DatosParametros(BaseModel):
-    nombre_comercial: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
-    direccion: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-    telefono: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=35)]
-    moneda: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=3, max_length=3)]
-    zona_horaria: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    nombre_comercial: Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    direccion: Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    telefono: Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, min_length=1, max_length=35)]
+    moneda: Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, to_upper=True, min_length=3, max_length=3)]
+    zona_horaria: Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     hora_entrada: HoraHotel
     hora_salida: HoraHotel
     impuesto: Decimal = Field(ge=0, le=100, max_digits=5, decimal_places=2)
@@ -85,7 +96,7 @@ class DatosParametros(BaseModel):
         try:
             ZoneInfo(valor)
         except (ZoneInfoNotFoundError, ValueError):
-            raise ValueError("Usa una zona horaria como America/Guayaquil.") from None
+            raise PydanticCustomError("zona_horaria_invalida", "Usa una zona horaria como America/Guayaquil.") from None
         return valor
 
 

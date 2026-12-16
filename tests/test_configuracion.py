@@ -87,6 +87,7 @@ class ConfiguracionTest(unittest.IsolatedAsyncioTestCase):
         invalida = await self.client.post(f"{API}/usuarios", json=clave_corta, headers=self.admin)
         self.assertEqual(invalida.status_code, 422)
         self.assertNotIn("secreto", invalida.text)
+        self.assertIn("al menos 8 caracteres", invalida.json()["detail"][0]["msg"])
         with Session(self.engine) as db:
             cuenta = db.scalars(select(Usuario).where(Usuario.nombre_usuario == "recepcion")).one()
             self.assertTrue(cuenta.clave_hash.startswith("$argon2"))
@@ -176,6 +177,12 @@ class ConfiguracionTest(unittest.IsolatedAsyncioTestCase):
             f"{API}/cuentas-contables", json={**datos, "clasificacion": "otra"}, headers=self.admin
         )
         self.assertEqual(invalida.status_code, 422)
+        self.assertIn("ingreso o gasto", invalida.json()["detail"][0]["msg"])
+        texto_nulo = await self.client.post(
+            f"{API}/cuentas-contables", json={**datos, "codigo": "ING-02\x00"}, headers=self.admin
+        )
+        self.assertEqual(texto_nulo.status_code, 422)
+        self.assertEqual(texto_nulo.json()["detail"][0]["loc"], ["body", "codigo"])
         await self.client.post(
             f"{API}/usuarios", json=self.datos_usuario("contador", "contabilidad"), headers=self.admin
         )
@@ -212,6 +219,8 @@ class ConfiguracionTest(unittest.IsolatedAsyncioTestCase):
         ):
             respuesta = await self.actualizar_parametros({**datos, "nombre_comercial": "Cambio rechazado", **cambio})
             self.assertEqual(respuesta.status_code, estado, respuesta.text)
+            if "hora_entrada" in cambio:
+                self.assertIn("HH:MM", respuesta.json()["detail"][0]["msg"])
         consulta = await self.client.get(f"{API}/parametros-hotel", headers=self.admin)
         self.assertEqual(consulta.json(), inicial.json())
 
