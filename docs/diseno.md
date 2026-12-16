@@ -56,4 +56,4 @@ Las funciones dejan los cambios pendientes hasta el `commit` de la operación or
 | --- | --- |
 | [SRS T02.01 (PDF)](referencias/T02_01_Grupo7.pdf) | Alcance, requisitos por módulo, criterios de aceptación y tabla de cobertura. |
 | [SDD T02.02 (PDF)](referencias/T02_02_Grupo7_BarrosDaniel.pdf) | §§ 4.2–4.4. Consultar las cuatro figuras al resolver una dependencia entre módulos. |
-| `T02_03_GrupoXX_Apellido1Nombre1.docx`, en la carpeta de la materia | Instrucciones, Figura 1, entregables, rúbrica y anexo de IA. |
+| [Consigna T02.03 (Word)](referencias/T02_03_GrupoXX_Apellido1Nombre1.docx) | Instrucciones, Figura 1, entregables, rúbrica y anexo de IA. |

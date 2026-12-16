@@ -8,6 +8,7 @@ API interna para un hotel con FastAPI y PostgreSQL. Ya están disponibles el acc
 
 - [SRS T02.01 · Especificación de requerimientos (PDF)](docs/referencias/T02_01_Grupo7.pdf)
 - [SDD T02.02 · Descripción del diseño (PDF)](docs/referencias/T02_02_Grupo7_BarrosDaniel.pdf)
+- [T02.03 · Consigna y plantilla de la tarea (Word)](docs/referencias/T02_03_GrupoXX_Apellido1Nombre1.docx)
 - [Plan de trabajo por integrante](docs/plan.md)
 - [Acuerdos de diseño e integración](docs/diseno.md)
 - [Avances, pruebas y registros de IA](docs/avances/)

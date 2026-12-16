@@ -1,6 +1,6 @@
 # Evidencias y entrega T02.03
 
-La consigna pide un repositorio con el backend y un PDF individual cargado en AVAC. El informe usa la plantilla T02.03, incluye el enlace del repositorio, las conclusiones de la tarea en 200 palabras y el anexo de uso de IA.
+La consigna T02.03 pide entregar el backend mediante un repositorio de código. El informe individual se prepara con la plantilla de la tarea. [Consigna y plantilla (Word)](referencias/T02_03_GrupoXX_Apellido1Nombre1.docx)
 
 ## Evidencia para la rúbrica
 
@@ -8,10 +8,10 @@ La consigna pide un repositorio con el backend y un PDF individual cargado en AV
 | --- | --- |
 | Repositorio documentado | README reproducible, requisitos de la SRS vinculados al plan, acuerdos de diseño y tareas con responsable. |
 | Participación de todos | Enlaces a tareas y contribuciones de código por integrante. Registrar la relación entre cada cambio y su requisito. |
-| Servicios funcionales con Swagger | Rutas de negocio operativas, esquemas, respuestas de error y ejemplos. Adjuntar resultados de las pruebas de los flujos principales. |
+| Servicios funcionales con Swagger | Rutas de negocio operativas, esquemas y respuestas. Los resultados de las pruebas sirven como evidencia complementaria. |
 | Uso y revisión de IA | Herramienta, prompt y respuesta por interacción utilizada. Identificar al menos un fragmento asistido y revisar en hasta 100 palabras su diseño por capas, validaciones, errores y correcciones. |
 
-Usar el patrón `T02_03_Grupo7_Apellido1Nombre1.pdf` al exportar el informe de cada integrante. El grupo incorporará el enlace del repositorio compartido cuando tenga su URL.
+Usar el patrón `T02_03_Grupo7_Apellido1Nombre1.pdf` al exportar el informe de cada integrante. La carga en AVAC es individual. En el PDF debe constar el enlace al repositorio compartido, las conclusiones de 200 palabras y el anexo de IA.
 
 ## Avances por integrante
 
