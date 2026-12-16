@@ -4,7 +4,7 @@ La SRS T02.01 fija el comportamiento y los criterios de aceptación. La SDD T02.
 
 ## Tecnología y capas
 
-La SDD propuso NestJS para el backend y PostgreSQL para datos. Esta implementación adopta **FastAPI**, que figura entre los frameworks permitidos en T02.03, y conserva la división en capas. **SQLite** es la base local por defecto para desarrollar y probar los flujos de cada módulo. **PostgreSQL** es el motor de referencia de la SDD para integración. Ahí se verificarán los bloqueos por fila de reservas y pagos simultáneos y la medición de rendimiento. Las pantallas quedan fuera de la entrega de construcción del backend.
+La SDD propuso NestJS para el backend y PostgreSQL para datos. Esta implementación adopta **FastAPI**, que figura entre los frameworks permitidos en T02.03. Usa **PostgreSQL** en desarrollo e integración y conserva la división en capas. Ahí se verificarán los bloqueos por fila de reservas y pagos simultáneos y la medición de rendimiento. Las pantallas quedan fuera de la entrega de construcción del backend.
 
 Cada módulo puede seguir la distribución actual de `app/sistema`. El **controlador** traduce HTTP a una llamada de servicio y documenta las respuestas. El **servicio** aplica permisos y reglas, coordina repositorios y delimita la transacción de cada operación de negocio. El **repositorio** consulta y guarda datos con la sesión que recibe. El **modelo** define la entidad y su mapeo cuando corresponda. Cada módulo separa sus esquemas HTTP de sus entidades persistentes cuando necesite ambas representaciones.
 
@@ -29,6 +29,12 @@ Cada respuesta de error de negocio usará un código estable y un mensaje en esp
 - **Titular, huéspedes y estadía.** Una reserva tiene un titular y una habitación. Admite huéspedes hasta la capacidad, exige al menos uno para registrar la entrada y permite registrar la salida desde **En curso**. La cancelación parte de **Confirmada**, requiere motivo y ausencia de factura emitida vigente, y conserva historial. Coordinar bloqueo de la reserva en las operaciones que cambian su estado o emiten factura. `RF-CLI-03`, `RF-RES-03/04/05`, `RF-FAC-01/03`.
 - **Factura, pago e ingreso.** Admitir una factura emitida vigente por reserva. Bloquear la factura antes de validar el importe y guardar pago, ingreso y saldo en una sola transacción. Validar cuenta activa de ingreso y referencia única por forma de pago, incluidos pagos anulados. Al anular un pago, restaurar el saldo y registrar el reverso del ingreso juntos. `RF-FAC-01/03/04/05`, `RF-MOV-01/03`.
 - **Migraciones.** Usar `app.database.Base` como base común. En cada tarea, versionar la migración que introduce su esquema con Alembic. Si se usa generación automática, registrar primero los modelos en la metadata que carga `migrations/env.py`. Coordinar `down_revision` al integrar, mantener una cabecera y probar la cadena desde una base vacía.
+
+## Contrato disponible de acceso
+
+Los controladores pueden reutilizar `Depends(usuario_actual)` para exigir sesión o `Depends(requerir_perfiles(...))` para comprobar los perfiles habilitados por la SRS en cada operación. Ambas dependencias se encuentran en `app/configuracion/controller.py`. Los códigos persistidos son `administrador`, `recepcionista` y `contabilidad`. Usar `usuario.id` como referencia al personal que registra una operación.
+
+La migración `0001` incorpora el catálogo de perfiles y las tablas de usuario y sesión. Las contraseñas se guardan con Argon2. La API emite un token aleatorio para Swagger y guarda su huella en PostgreSQL. Cada petición protegida consulta el perfil vigente y actualiza la última actividad. Transcurridos 15 minutos de inactividad la sesión caduca. Desactivar una cuenta revoca sus sesiones y conserva el mismo ID.
 
 ## Fuentes del proyecto
 

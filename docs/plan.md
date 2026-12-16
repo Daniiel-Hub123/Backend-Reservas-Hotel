@@ -29,6 +29,6 @@ Los bloques indican dependencias. El equipo puede trabajar en paralelo una vez a
 
 ## Seguimiento en Git
 
-- **Estado inicial.** Las once tareas están por iniciar. La base técnica queda disponible en `main`.
+- **Avance de Daniel.** BE-01 ya incorpora inicio de sesión, registro de usuarios, asignación de perfiles y activación o desactivación. Los demás módulos pueden integrar la dependencia común de sesión y perfiles. BE-02 conserva su alcance de cuentas contables y parámetros del hotel.
 - **Ramas y cambios.** Vincular cada rama y contribución con su ID, por ejemplo `feature/be-08-pagos`. Al integrar, incluir el requisito, un caso permitido, un rechazo relevante, las migraciones y las rutas OpenAPI afectadas.
 - **Revisión.** Para cambios entre módulos, pedir revisión al responsable del módulo relacionado. En el repositorio compartido, conservar el enlace a la tarea y a la contribución de cada integrante.

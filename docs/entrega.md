@@ -18,6 +18,13 @@ Usar el patrón `T02_03_Grupo7_Apellido1Nombre1.pdf` al exportar el informe de c
 - **Herramienta y alcance.** OpenAI Codex, preparación del repositorio, plan y código inicial.
 - **Prompt recibido.** «Revisa la SRS y la SDD listo para realizar la planificación de la tarea del archivo T02_03_GrupoXX_Apellido1Nombre1.docx, crea una carpeta para esto, sería de ya empezar un repositorio con lo necesario para ir repartiendo el backend».
 - **Respuesta incorporada.** Base FastAPI con Swagger, Alembic y dos consultas de estado. El método `is_available()` es el fragmento generado para el anexo. [Código del repositorio de estado](../app/sistema/repository.py).
-- **Revisión inicial del fragmento.** El repositorio ejecuta una consulta fija y atiende errores del controlador de base de datos. El servicio decide el estado y el controlador lo traduce a HTTP 200 o 503. La configuración local usa SQLite por defecto y mantiene PostgreSQL para integración. Se verifica la respuesta de éxito con una base disponible y el 503 ante un fallo de conexión. La respuesta de error evita exponer detalles de la conexión. Cada integrante registra su revisión y las correcciones que incorpore.
+- **Revisión inicial del fragmento.** El repositorio ejecuta una consulta fija y atiende errores del controlador de base de datos. El servicio decide el estado y el controlador lo traduce a HTTP 200 o 503. En el avance de acceso, PostgreSQL se usa para desarrollo e integración. Las pruebas de salud verifican el 503 ante un fallo de conexión. La respuesta de error evita exponer detalles de la conexión.
+
+## Uso de IA en BE-01
+
+- **Herramienta y alcance.** OpenAI Codex, módulo de usuarios, perfiles y sesiones.
+- **Prompt recibido.** «AH bueno, si ya en la SDD y la planificación me dicta que tengo que hacer con PostgreSql hagamoslo así entonces, luego le comunico a mis compañeros, ayudame con mi parte ya para subir el repo listo con mis avances».
+- **Respuesta incorporada.** Migración de usuarios, perfiles y sesiones. Controlador, servicio y repositorio de acceso. Para el anexo, usar `registrar_usuario()` como fragmento de referencia. [Código del servicio](../app/configuracion/service.py).
+- **Revisión inicial del fragmento.** El controlador exige perfil administrador, el servicio comprueba el perfil de destino y la base impone unicidad de usuario. Se incluye el manejo del conflicto tras revertir la transacción y se usa Argon2 para guardar la contraseña. Las respuestas de validación omiten los datos recibidos para proteger la contraseña. Daniel debe contrastar este fragmento con la SRS y registrar las correcciones que personalmente incorpore al revisar su entrega.
 
 Para documentar los siguientes usos, cada integrante registra herramienta, tarea, prompt exacto, respuesta usada o enlace al fragmento, revisión crítica y correcciones incorporadas. Si trabajó sin IA, consigna su declaración en el anexo.

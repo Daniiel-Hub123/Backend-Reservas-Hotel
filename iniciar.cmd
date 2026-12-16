@@ -2,6 +2,12 @@
 setlocal
 pushd "%~dp0" || exit /b 1
 
+if not defined DATABASE_URL (
+    echo Define DATABASE_URL para conectarte a PostgreSQL. Consulta el README.
+    popd
+    exit /b 1
+)
+
 if not exist ".venv\Scripts\python.exe" (
     python -m venv .venv || goto fin
 )

@@ -2,24 +2,25 @@
 
 Tarea T02.03 · Ingeniería de Software · Grupo 7
 
-API interna para recepción, administración y contabilidad de un hotel. El repositorio usa FastAPI, SQLAlchemy y Alembic. Arranca con SQLite para desarrollo local y admite PostgreSQL para las pruebas de integración. La implementación de los módulos del hotel se distribuye en el [plan de trabajo](docs/plan.md).
+API interna para recepción, administración y contabilidad de un hotel. El repositorio usa FastAPI, PostgreSQL, SQLAlchemy y Alembic. El primer módulo disponible es acceso y usuarios. El trabajo de los demás módulos se distribuye en el [plan](docs/plan.md).
 
 ## Documentos del proyecto
 
 - [SRS T02.01 · Especificación de requerimientos (PDF)](docs/referencias/T02_01_Grupo7.pdf)
 - [SDD T02.02 · Descripción del diseño (PDF)](docs/referencias/T02_02_Grupo7_BarrosDaniel.pdf)
 
-## Arranque local
+## Arranque local con PostgreSQL
 
-En Windows, instala Python 3.14 con el comando `python` habilitado. Después de clonar el repositorio, abre PowerShell en su carpeta y ejecuta el script de arranque.
+Instala Python 3.14 y PostgreSQL. En pgAdmin, crea un rol de acceso para la aplicación y una base vacía llamada `reservas_hotel` con ese rol como propietario. En PowerShell, desde el repositorio, define tu URL y arranca la API.
 
 ```powershell
+$env:DATABASE_URL = 'postgresql+psycopg://hotel_app:TU_CLAVE@127.0.0.1:5432/reservas_hotel'
 .\iniciar.cmd
 ```
 
-El script prepara el entorno de Python, instala las dependencias, aplica las migraciones y arranca FastAPI. SQLite crea el archivo local `reservas_hotel.sqlite3` automáticamente. Git ignora ese archivo para que cada integrante trabaje con sus propios datos. La primera instalación de dependencias requiere conexión a PyPI.
+Reemplaza `TU_CLAVE` por tu contraseña local y codifica los caracteres reservados de la URL. Mantén la variable en la terminal. El script prepara el entorno, instala las dependencias, aplica las migraciones y arranca FastAPI. Alembic crea las tablas y los tres perfiles iniciales.
 
-En macOS o Linux, con Python 3.14, ejecuta los mismos pasos desde la raíz del repositorio.
+En macOS o Linux, define `DATABASE_URL` con `export` y ejecuta estos comandos desde la raíz.
 
 ```bash
 python3 -m venv .venv
@@ -29,23 +30,22 @@ python -m alembic upgrade head
 python -m uvicorn app.main:app --reload
 ```
 
-Abre [Swagger en el puerto 8000](http://127.0.0.1:8000/docs). Allí puedes ejecutar las rutas con **Try it out**. La especificación se sirve en [openapi.json](http://127.0.0.1:8000/openapi.json).
+Abre [Swagger en el puerto 8000](http://127.0.0.1:8000/docs). Ejecuta `GET /salud/base-de-datos` para verificar la conexión. El estado esperado con PostgreSQL disponible es `200`.
 
-| Ruta | Resultado |
-| --- | --- |
-| `GET /salud` | Devuelve `200` cuando la API está activa. |
-| `GET /salud/base-de-datos` | Devuelve `200` cuando responde el motor configurado. Devuelve `503` cuando falla la conexión. |
+## Probar el módulo de usuarios
 
-## Integración con PostgreSQL
-
-Para verificar los escenarios de concurrencia de la SDD, usa PostgreSQL con una base de pruebas. Define `DATABASE_URL` con tus credenciales locales en la misma terminal. Codifica los caracteres reservados de la contraseña para usarlos en la URL.
+Después de aplicar las migraciones, detén la API con Ctrl+C y crea el primer administrador desde la misma terminal. Escribe su contraseña cuando el programa la pida.
 
 ```powershell
-$env:DATABASE_URL = 'postgresql+psycopg://usuario:contrasena@127.0.0.1:5432/reservas_hotel'
+.\.venv\Scripts\python.exe -m app.configuracion.crear_admin
 .\iniciar.cmd
 ```
 
-Para volver a SQLite en esa terminal, detén la API y ejecuta `Remove-Item Env:DATABASE_URL` antes de reiniciar. Las tablas de negocio se agregan con las migraciones de cada tarea, en el orden del plan.
+1. En Swagger, ejecuta `POST /api/v1/auth/login` con `nombre_usuario` y `contrasena` del administrador.
+2. Copia el campo `token` de la respuesta y pégalo en **Authorize**. Ejecuta `GET /api/v1/perfiles` para consultar los códigos disponibles.
+3. Prueba `POST /api/v1/usuarios` con `nombre_completo`, `nombre_usuario`, `contrasena`, `perfil_codigo` y `activo`. Espera `201` con datos válidos y `409` si repites el nombre de usuario.
+
+El recorrido de ese ejemplo es **controlador → servicio → repositorio → PostgreSQL**. `schema.py` contiene los datos de entrada y salida, como los DTO en Spring Boot. El controlador recibe la petición, el servicio aplica las reglas y el repositorio consulta con SQLAlchemy.
 
 ## Trabajar en equipo
 
@@ -61,3 +61,5 @@ Ejecuta las pruebas iniciales con estas dependencias de desarrollo.
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m unittest discover -s tests
 ```
+
+Para incluir las pruebas de acceso, define `HOTEL_TEST_DATABASE_URL` con la URL de una base de pruebas de PostgreSQL. El rol necesita permiso para crear esquemas temporales en esa base.
