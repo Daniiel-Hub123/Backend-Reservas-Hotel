@@ -1,0 +1,97 @@
+from datetime import UTC, date, datetime
+from decimal import Decimal
+
+from sqlalchemy.orm import Session
+
+from app.configuracion.model import Usuario
+from app.configuracion.service import Conflicto, RecursoInexistente
+from app.habitaciones import repository as habitaciones_repository
+from app.habitaciones import service as habitaciones_service
+from app.habitaciones.service import DatosInvalidos
+from app.reservas import repository
+from app.reservas.model import CONFIRMADA, Reserva
+from app.reservas.schema import DatosReserva
+
+
+def verificar_cliente_existe(db: Session, cliente_titular_id: int) -> bool:
+    """Punto de integración con BE-05 para validar la existencia del cliente titular."""
+    return True
+
+
+def listar_reservas(
+    db: Session,
+    *,
+    cliente_titular_id: int | None = None,
+    habitacion_id: int | None = None,
+    estado: str | None = None,
+    fecha_desde: date | None = None,
+    fecha_hasta: date | None = None,
+) -> list[Reserva]:
+    if fecha_desde is not None and fecha_hasta is not None and fecha_hasta < fecha_desde:
+        raise DatosInvalidos("La fecha final no puede ser anterior a la fecha inicial.")
+    return repository.listar_reservas(
+        db,
+        cliente_titular_id=cliente_titular_id,
+        habitacion_id=habitacion_id,
+        estado=estado,
+        fecha_desde=fecha_desde,
+        fecha_hasta=fecha_hasta,
+    )
+
+
+def consultar_reserva(db: Session, reserva_id: int) -> Reserva:
+    reserva = repository.buscar_reserva(db, reserva_id)
+    if reserva is None:
+        raise RecursoInexistente("La reserva indicada no existe.")
+    return reserva
+
+
+def crear_reserva(db: Session, datos: DatosReserva, usuario: Usuario) -> Reserva:
+    if not verificar_cliente_existe(db, datos.cliente_titular_id):
+        raise RecursoInexistente("El cliente titular indicado no existe.")
+
+    hoy = habitaciones_service.fecha_actual_hotel(db)
+    if datos.fecha_entrada < hoy:
+        raise DatosInvalidos("La fecha de entrada no puede ser anterior a la fecha actual.")
+    if datos.fecha_salida <= datos.fecha_entrada:
+        raise DatosInvalidos("La fecha de salida debe ser posterior a la fecha de entrada.")
+
+    # Bloquea la habitación antes de verificar disponibilidad y guardar en la misma transacción.
+    habitacion = habitaciones_repository.bloquear_habitacion(db, datos.habitacion_id)
+    if habitacion is None:
+        raise RecursoInexistente("La habitación indicada no existe.")
+    if not habitacion.es_reservable():
+        raise Conflicto(f"La habitación {habitacion.numero} no está habilitada para reservas.")
+
+    conflicto = repository.buscar_solapamiento_vigente(
+        db,
+        habitacion.id,
+        datos.fecha_entrada,
+        datos.fecha_salida,
+    )
+    if conflicto is not None:
+        raise Conflicto(
+            f"La habitación {habitacion.numero} ya tiene una reserva vigente en las fechas seleccionadas "
+            f"({conflicto.codigo_reserva})."
+        )
+
+    noches = (datos.fecha_salida - datos.fecha_entrada).days
+    tarifa_aplicada = habitacion.tarifa_noche
+    total_estimado = (tarifa_aplicada * noches).quantize(Decimal("0.01"))
+
+    reserva = Reserva(
+        codigo_reserva=repository.siguiente_codigo_reserva(db),
+        cliente_titular_id=datos.cliente_titular_id,
+        habitacion_id=habitacion.id,
+        fecha_entrada=datos.fecha_entrada,
+        fecha_salida=datos.fecha_salida,
+        noches=noches,
+        tarifa_aplicada=tarifa_aplicada,
+        total_estimado=total_estimado,
+        estado=CONFIRMADA,
+        usuario_registro_id=usuario.id,
+        fecha_registro=datetime.now(UTC),
+    )
+    db.add(reserva)
+    db.commit()
+    return reserva

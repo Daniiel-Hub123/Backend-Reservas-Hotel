@@ -1,0 +1,41 @@
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+EstadoReserva = Literal["confirmada", "en_curso", "finalizada", "cancelada"]
+
+
+class DatosReserva(BaseModel):
+    cliente_titular_id: int = Field(gt=0)
+    habitacion_id: int = Field(gt=0)
+    fecha_entrada: date
+    fecha_salida: date
+
+
+class ReservaPublica(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    codigo_reserva: str
+    cliente_titular_id: int
+    habitacion_id: int
+    fecha_entrada: date
+    fecha_salida: date
+    noches: int
+    tarifa_aplicada: Decimal
+    total_estimado: Decimal
+    estado: EstadoReserva
+    usuario_registro_id: int
+    fecha_registro: datetime
+    motivo_cancelacion: str | None = None
+    usuario_cancelacion_id: int | None = None
+    fecha_cancelacion: datetime | None = None
+
+    @field_validator("fecha_registro", "fecha_cancelacion")
+    @classmethod
+    def normalizar_a_utc(cls, valor: datetime | None) -> datetime | None:
+        if valor is None:
+            return None
+        return valor.astimezone(UTC) if valor.tzinfo is not None else valor.replace(tzinfo=UTC)
