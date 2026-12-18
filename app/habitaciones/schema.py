@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -34,3 +35,13 @@ class HabitacionPublica(BaseModel):
     capacidad_maxima: int
     tarifa_noche: Decimal
     estado_operativo: EstadoHabitacion
+
+
+class DisponibilidadRespuesta(BaseModel):
+    fecha_entrada: date
+    fecha_salida: date
+    noches: int
+    hora_entrada: str
+    hora_salida: str
+    mensaje: str | None = None
+    habitaciones: list[HabitacionPublica]

@@ -11,6 +11,7 @@ from app.configuracion.controller import router as configuracion_router
 from app.configuracion.service import AccesoNoAutorizado, Conflicto, RecursoInexistente
 from app.database import create_database_engine, get_database_url
 from app.habitaciones.controller import router as habitaciones_router
+from app.habitaciones.service import DatosInvalidos
 from app.sistema.controller import create_system_router
 from app.sistema.repository import DatabaseRepository
 from app.sistema.service import HealthService
@@ -31,8 +32,10 @@ def mensaje_validacion(tipo: str, campo: object, contexto: dict) -> str:
         return "Elige activo, pasivo, patrimonio, ingreso o gasto."
     if tipo == "literal_error" and campo == "estado_operativo":
         return "Elige habilitada, mantenimiento o fuera_de_servicio."
-    if campo == "capacidad_maxima":
+    if campo in ("capacidad_maxima", "capacidad_minima"):
         return "Escribe un número entero mayor que 0."
+    if campo in ("fecha_entrada", "fecha_salida"):
+        return "Usa una fecha válida en formato AAAA-MM-DD."
     if campo == "tarifa_noche":
         return "Escribe una tarifa mayor que 0.00 con hasta dos decimales."
     return {
@@ -80,6 +83,10 @@ def create_app(database_url: str | None = None) -> FastAPI:
     @api.exception_handler(Conflicto)
     async def conflicto(_: Request, error: Conflicto) -> JSONResponse:
         return JSONResponse(status_code=409, content={"detail": str(error)})
+
+    @api.exception_handler(DatosInvalidos)
+    async def datos_invalidos(_: Request, error: DatosInvalidos) -> JSONResponse:
+        return JSONResponse(status_code=422, content={"detail": str(error)})
 
     @api.exception_handler(RequestValidationError)
     async def solicitud_invalida(_: Request, error: RequestValidationError) -> JSONResponse:
