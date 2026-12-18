@@ -1,6 +1,7 @@
 from alembic import context
 
 import app.configuracion.model  # Registra las tablas en Base.metadata.
+import app.habitaciones.model  # Registra las tablas en Base.metadata.
 from app.database import Base, create_database_engine, get_database_url
 
 

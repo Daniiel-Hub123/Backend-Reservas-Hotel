@@ -10,6 +10,8 @@ from sqlalchemy.orm import sessionmaker
 from app.configuracion.controller import router as configuracion_router
 from app.configuracion.service import AccesoNoAutorizado, Conflicto, RecursoInexistente
 from app.database import create_database_engine, get_database_url
+from app.habitaciones.controller import router as habitaciones_router
+from app.habitaciones.service import DatosInvalidos
 from app.sistema.controller import create_system_router
 from app.sistema.repository import DatabaseRepository
 from app.sistema.service import HealthService
@@ -28,6 +30,14 @@ def mensaje_validacion(tipo: str, campo: object, contexto: dict) -> str:
         return "Escribe un porcentaje entre 0 y 100 con hasta dos decimales."
     if tipo == "literal_error" and campo == "clasificacion":
         return "Elige activo, pasivo, patrimonio, ingreso o gasto."
+    if tipo == "literal_error" and campo == "estado_operativo":
+        return "Elige habilitada, mantenimiento o fuera_de_servicio."
+    if campo in ("capacidad_maxima", "capacidad_minima"):
+        return "Escribe un número entero mayor que 0."
+    if campo in ("fecha_entrada", "fecha_salida"):
+        return "Usa una fecha válida en formato AAAA-MM-DD."
+    if campo == "tarifa_noche":
+        return "Escribe una tarifa mayor que 0.00 con hasta dos decimales."
     return {
         "bool_parsing": "Usa true o false.",
         "string_type": "Escribe un texto.",
@@ -57,6 +67,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
     api.state.session_factory = sessionmaker(engine, expire_on_commit=False) if engine else None
     api.include_router(create_system_router(HealthService(DatabaseRepository(engine))))
     api.include_router(configuracion_router)
+    api.include_router(habitaciones_router)
 
     @api.exception_handler(AccesoNoAutorizado)
     async def acceso_no_autorizado(_: Request, error: AccesoNoAutorizado) -> JSONResponse:
@@ -72,6 +83,10 @@ def create_app(database_url: str | None = None) -> FastAPI:
     @api.exception_handler(Conflicto)
     async def conflicto(_: Request, error: Conflicto) -> JSONResponse:
         return JSONResponse(status_code=409, content={"detail": str(error)})
+
+    @api.exception_handler(DatosInvalidos)
+    async def datos_invalidos(_: Request, error: DatosInvalidos) -> JSONResponse:
+        return JSONResponse(status_code=422, content={"detail": str(error)})
 
     @api.exception_handler(RequestValidationError)
     async def solicitud_invalida(_: Request, error: RequestValidationError) -> JSONResponse:
