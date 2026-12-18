@@ -19,6 +19,8 @@ from app.sistema.service import HealthService
 
 
 def mensaje_validacion(tipo: str, campo: object, contexto: dict) -> str:
+    if campo == "motivo" and tipo in ("missing", "string_too_short"):
+        return "Indica el motivo de la cancelación."
     if tipo == "missing":
         return "Completa este campo."
     if tipo == "string_too_short" or (tipo == "too_short" and campo == "contrasena"):

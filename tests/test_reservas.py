@@ -35,6 +35,12 @@ class ReservasOpenAPITest(unittest.IsolatedAsyncioTestCase):
             self.assertIn("409", rutas[f"{API}/reservas"]["post"]["responses"])
             self.assertIn(f"{API}/reservas/{{reserva_id}}", rutas)
             self.assertIn("get", rutas[f"{API}/reservas/{{reserva_id}}"])
+            self.assertIn(f"{API}/reservas/{{reserva_id}}/cancelar", rutas)
+            self.assertIn("post", rutas[f"{API}/reservas/{{reserva_id}}/cancelar"])
+            self.assertIn(f"{API}/reservas/{{reserva_id}}/check-in", rutas)
+            self.assertIn("post", rutas[f"{API}/reservas/{{reserva_id}}/check-in"])
+            self.assertIn(f"{API}/reservas/{{reserva_id}}/check-out", rutas)
+            self.assertIn("post", rutas[f"{API}/reservas/{{reserva_id}}/check-out"])
 
     def test_modelo_reserva_detecta_solapamiento(self) -> None:
         reserva = Reserva(fecha_entrada=date(2026, 12, 10), fecha_salida=date(2026, 12, 12))
@@ -302,3 +308,163 @@ class ReservasTest(unittest.IsolatedAsyncioTestCase):
             )
             self.assertEqual(bloqueo_mantenimiento.status_code, 409, bloqueo_mantenimiento.text)
             self.assertIn(codigo, bloqueo_mantenimiento.json()["detail"])
+
+    async def test_cancelacion_libera_fechas_conserva_historial_y_respeta_factura_vigente(self) -> None:
+        habitacion_id = await self.crear_habitacion(numero="102", tarifa_noche="50.00")
+        _, recepcion = await self.crear_personal("recepcion", "recepcionista")
+        _, contabilidad = await self.crear_personal("contador", "contabilidad")
+
+        with patch("app.habitaciones.service.fecha_actual_en_zona", return_value=date(2026, 12, 10)):
+            creada = await self.client.post(
+                f"{API}/reservas",
+                json={
+                    "cliente_titular_id": 1,
+                    "habitacion_id": habitacion_id,
+                    "fecha_entrada": "2026-12-20",
+                    "fecha_salida": "2026-12-22",
+                },
+                headers=recepcion,
+            )
+            self.assertEqual(creada.status_code, 201, creada.text)
+            reserva_id = creada.json()["id"]
+            codigo = creada.json()["codigo_reserva"]
+
+            denegado = await self.client.post(
+                f"{API}/reservas/{reserva_id}/cancelar",
+                json={"motivo": "Solicitud del cliente"},
+                headers=contabilidad,
+            )
+            self.assertEqual(denegado.status_code, 403)
+
+            motivo_vacio = await self.client.post(
+                f"{API}/reservas/{reserva_id}/cancelar",
+                json={"motivo": "   "},
+                headers=recepcion,
+            )
+            self.assertEqual(motivo_vacio.status_code, 422)
+            self.assertIn("motivo de la cancelación", motivo_vacio.json()["detail"][0]["msg"])
+
+            with patch("app.reservas.service.tiene_factura_vigente", return_value=True):
+                con_factura = await self.client.post(
+                    f"{API}/reservas/{reserva_id}/cancelar",
+                    json={"motivo": "Solicitud del cliente"},
+                    headers=self.admin,
+                )
+                self.assertEqual(con_factura.status_code, 409)
+                self.assertIn("factura emitida vigente", con_factura.json()["detail"])
+
+            cancelada = await self.client.post(
+                f"{API}/reservas/{reserva_id}/cancelar",
+                json={"motivo": "  Solicitud del cliente  "},
+                headers=self.admin,
+            )
+            self.assertEqual(cancelada.status_code, 200, cancelada.text)
+            cuerpo = cancelada.json()
+            self.assertEqual(cuerpo["estado"], "cancelada")
+            self.assertEqual(cuerpo["motivo_cancelacion"], "Solicitud del cliente")
+            self.assertIsNotNone(cuerpo["usuario_cancelacion_id"])
+            self.assertIsNotNone(cuerpo["fecha_cancelacion"])
+
+            repetida = await self.client.post(
+                f"{API}/reservas/{reserva_id}/cancelar",
+                json={"motivo": "Otro intento"},
+                headers=recepcion,
+            )
+            self.assertEqual(repetida.status_code, 409)
+
+            checkin_cancelada = await self.client.post(
+                f"{API}/reservas/{reserva_id}/check-in",
+                headers=recepcion,
+            )
+            self.assertEqual(checkin_cancelada.status_code, 409)
+
+            historial = await self.client.get(
+                f"{API}/reservas",
+                params={"cliente_titular_id": 1, "estado": "cancelada"},
+                headers=recepcion,
+            )
+            self.assertEqual([r["codigo_reserva"] for r in historial.json()], [codigo])
+
+            disponible = await self.client.get(
+                f"{API}/habitaciones/disponibilidad",
+                params={"fecha_entrada": "2026-12-20", "fecha_salida": "2026-12-22"},
+                headers=recepcion,
+            )
+            self.assertEqual([h["numero"] for h in disponible.json()["habitaciones"]], ["102"])
+
+            nueva_reserva = await self.client.post(
+                f"{API}/reservas",
+                json={
+                    "cliente_titular_id": 2,
+                    "habitacion_id": habitacion_id,
+                    "fecha_entrada": "2026-12-20",
+                    "fecha_salida": "2026-12-22",
+                },
+                headers=recepcion,
+            )
+            self.assertEqual(nueva_reserva.status_code, 201, nueva_reserva.text)
+
+    async def test_estadia_check_in_y_check_out_cumple_reglas_de_estado(self) -> None:
+        habitacion_id = await self.crear_habitacion(numero="204", tarifa_noche="65.00")
+        _, recepcion = await self.crear_personal("recepcion", "recepcionista")
+
+        with patch("app.habitaciones.service.fecha_actual_en_zona", return_value=date(2026, 12, 10)):
+            creada = await self.client.post(
+                f"{API}/reservas",
+                json={
+                    "cliente_titular_id": 1,
+                    "habitacion_id": habitacion_id,
+                    "fecha_entrada": "2026-12-10",
+                    "fecha_salida": "2026-12-12",
+                },
+                headers=recepcion,
+            )
+            self.assertEqual(creada.status_code, 201, creada.text)
+            reserva_id = creada.json()["id"]
+            codigo = creada.json()["codigo_reserva"]
+
+            admin_denegado = await self.client.post(f"{API}/reservas/{reserva_id}/check-in", headers=self.admin)
+            self.assertEqual(admin_denegado.status_code, 403)
+
+            checkout_prematuro = await self.client.post(f"{API}/reservas/{reserva_id}/check-out", headers=recepcion)
+            self.assertEqual(checkout_prematuro.status_code, 409)
+
+            sin_huespedes = await self.client.post(f"{API}/reservas/{reserva_id}/check-in", headers=recepcion)
+            self.assertEqual(sin_huespedes.status_code, 409)
+            self.assertIn("huésped vinculado", sin_huespedes.json()["detail"])
+
+            with patch("app.reservas.service.contar_huespedes_reserva", return_value=1):
+                en_curso = await self.client.post(f"{API}/reservas/{reserva_id}/check-in", headers=recepcion)
+                self.assertEqual(en_curso.status_code, 200, en_curso.text)
+                self.assertEqual(en_curso.json()["estado"], "en_curso")
+
+            cancelar_en_curso = await self.client.post(
+                f"{API}/reservas/{reserva_id}/cancelar",
+                json={"motivo": "Intento inválido"},
+                headers=self.admin,
+            )
+            self.assertEqual(cancelar_en_curso.status_code, 409)
+
+            mantenimiento_en_curso = await self.client.patch(
+                f"{API}/habitaciones/{habitacion_id}/estado",
+                json={"estado_operativo": "mantenimiento"},
+                headers=self.admin,
+            )
+            self.assertEqual(mantenimiento_en_curso.status_code, 409)
+            self.assertIn(codigo, mantenimiento_en_curso.json()["detail"])
+
+            finalizada = await self.client.post(f"{API}/reservas/{reserva_id}/check-out", headers=recepcion)
+            self.assertEqual(finalizada.status_code, 200, finalizada.text)
+            self.assertEqual(finalizada.json()["estado"], "finalizada")
+
+            for ruta, cuerpo_json in (
+                (f"{API}/reservas/{reserva_id}/check-in", None),
+                (f"{API}/reservas/{reserva_id}/check-out", None),
+                (f"{API}/reservas/{reserva_id}/cancelar", {"motivo": "Ya finalizada"}),
+            ):
+                bloqueado = await self.client.post(ruta, json=cuerpo_json, headers=recepcion)
+                self.assertEqual(bloqueado.status_code, 409, bloqueado.text)
+
+            detalle = await self.client.get(f"{API}/reservas/{reserva_id}", headers=self.admin)
+            self.assertEqual(detalle.status_code, 200)
+            self.assertEqual(detalle.json()["estado"], "finalizada")

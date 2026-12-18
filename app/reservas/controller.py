@@ -4,10 +4,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from app.configuracion.controller import ACCESO, BaseDatos, requerir_perfiles, usuario_actual
-from app.configuracion.model import RECEPCIONISTA, Usuario
+from app.configuracion.model import ADMINISTRADOR, RECEPCIONISTA, Usuario
 from app.reservas import service
 from app.reservas.model import Reserva
-from app.reservas.schema import DatosReserva, EstadoReserva, ReservaPublica
+from app.reservas.schema import CancelacionReserva, DatosReserva, EstadoReserva, ReservaPublica
 
 router = APIRouter(prefix="/api/v1/reservas", tags=["Reservas"])
 
@@ -23,7 +23,15 @@ CREACION_RESERVA = {
     422: {"description": "Los datos o fechas de la reserva son inválidos."},
 }
 
+CAMBIO_ESTADO_RESERVA = {
+    **ACCESO,
+    403: {"description": "El perfil carece de permiso para esta operación."},
+    404: {"description": "La reserva indicada no existe."},
+    409: {"description": "El estado actual o las dependencias de la reserva impiden la operación."},
+}
+
 recepcionista_actual = Annotated[Usuario, Depends(requerir_perfiles(RECEPCIONISTA))]
+autorizado_cancelar = Annotated[Usuario, Depends(requerir_perfiles(RECEPCIONISTA, ADMINISTRADOR))]
 
 
 @router.get(
@@ -71,3 +79,40 @@ def crear_reserva(datos: DatosReserva, db: BaseDatos, usuario: recepcionista_act
 )
 def consultar_reserva(reserva_id: int, db: BaseDatos) -> Reserva:
     return service.consultar_reserva(db, reserva_id)
+
+
+@router.post(
+    "/{reserva_id}/cancelar",
+    response_model=ReservaPublica,
+    summary="Cancelar una reserva confirmada",
+    responses={**CAMBIO_ESTADO_RESERVA, 422: {"description": "El motivo de cancelación es inválido."}},
+)
+def cancelar_reserva(
+    reserva_id: int,
+    datos: CancelacionReserva,
+    db: BaseDatos,
+    usuario: autorizado_cancelar,
+) -> Reserva:
+    return service.cancelar_reserva(db, reserva_id, datos.motivo, usuario)
+
+
+@router.post(
+    "/{reserva_id}/check-in",
+    response_model=ReservaPublica,
+    summary="Registrar la entrada (check-in) de una reserva confirmada",
+    dependencies=[Depends(requerir_perfiles(RECEPCIONISTA))],
+    responses=CAMBIO_ESTADO_RESERVA,
+)
+def registrar_check_in(reserva_id: int, db: BaseDatos) -> Reserva:
+    return service.registrar_check_in(db, reserva_id)
+
+
+@router.post(
+    "/{reserva_id}/check-out",
+    response_model=ReservaPublica,
+    summary="Registrar la salida (check-out) de una reserva en curso",
+    dependencies=[Depends(requerir_perfiles(RECEPCIONISTA))],
+    responses=CAMBIO_ESTADO_RESERVA,
+)
+def registrar_check_out(reserva_id: int, db: BaseDatos) -> Reserva:
+    return service.registrar_check_out(db, reserva_id)

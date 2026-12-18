@@ -9,13 +9,23 @@ from app.habitaciones import repository as habitaciones_repository
 from app.habitaciones import service as habitaciones_service
 from app.habitaciones.service import DatosInvalidos
 from app.reservas import repository
-from app.reservas.model import CONFIRMADA, Reserva
+from app.reservas.model import CANCELADA, CONFIRMADA, EN_CURSO, FINALIZADA, Reserva
 from app.reservas.schema import DatosReserva
 
 
 def verificar_cliente_existe(db: Session, cliente_titular_id: int) -> bool:
     """Punto de integración con BE-05 para validar la existencia del cliente titular."""
     return True
+
+
+def tiene_factura_vigente(db: Session, reserva_id: int) -> bool:
+    """Punto de integración con BE-07 para impedir cancelar una reserva con factura emitida vigente."""
+    return False
+
+
+def contar_huespedes_reserva(db: Session, reserva_id: int) -> int:
+    """Punto de integración con BE-06 para exigir al menos un huésped vinculado en check-in."""
+    return 0
 
 
 def listar_reservas(
@@ -93,5 +103,48 @@ def crear_reserva(db: Session, datos: DatosReserva, usuario: Usuario) -> Reserva
         fecha_registro=datetime.now(UTC),
     )
     db.add(reserva)
+    db.commit()
+    return reserva
+
+
+def cancelar_reserva(db: Session, reserva_id: int, motivo: str, usuario: Usuario) -> Reserva:
+    reserva = repository.bloquear_reserva(db, reserva_id)
+    if reserva is None:
+        raise RecursoInexistente("La reserva indicada no existe.")
+    if reserva.estado != CONFIRMADA:
+        raise Conflicto("Solo se puede cancelar una reserva en estado confirmada.")
+    if tiene_factura_vigente(db, reserva.id):
+        raise Conflicto("No se puede cancelar la reserva porque tiene una factura emitida vigente.")
+
+    reserva.estado = CANCELADA
+    reserva.motivo_cancelacion = motivo
+    reserva.usuario_cancelacion_id = usuario.id
+    reserva.fecha_cancelacion = datetime.now(UTC)
+    db.commit()
+    return reserva
+
+
+def registrar_check_in(db: Session, reserva_id: int) -> Reserva:
+    reserva = repository.bloquear_reserva(db, reserva_id)
+    if reserva is None:
+        raise RecursoInexistente("La reserva indicada no existe.")
+    if reserva.estado != CONFIRMADA:
+        raise Conflicto("Solo se puede registrar el check-in de una reserva en estado confirmada.")
+    if contar_huespedes_reserva(db, reserva.id) < 1:
+        raise Conflicto("Para registrar el check-in la reserva debe tener al menos un huésped vinculado.")
+
+    reserva.estado = EN_CURSO
+    db.commit()
+    return reserva
+
+
+def registrar_check_out(db: Session, reserva_id: int) -> Reserva:
+    reserva = repository.bloquear_reserva(db, reserva_id)
+    if reserva is None:
+        raise RecursoInexistente("La reserva indicada no existe.")
+    if reserva.estado != EN_CURSO:
+        raise Conflicto("Solo se puede registrar el check-out de una reserva en curso.")
+
+    reserva.estado = FINALIZADA
     db.commit()
     return reserva

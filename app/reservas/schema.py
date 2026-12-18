@@ -1,10 +1,17 @@
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator
+
+from app.configuracion.schema import validar_texto_postgres
 
 EstadoReserva = Literal["confirmada", "en_curso", "finalizada", "cancelada"]
+MotivoCancelacion = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=250),
+    AfterValidator(validar_texto_postgres),
+]
 
 
 class DatosReserva(BaseModel):
@@ -12,6 +19,10 @@ class DatosReserva(BaseModel):
     habitacion_id: int = Field(gt=0)
     fecha_entrada: date
     fecha_salida: date
+
+
+class CancelacionReserva(BaseModel):
+    motivo: MotivoCancelacion
 
 
 class ReservaPublica(BaseModel):
