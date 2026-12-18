@@ -1,20 +1,33 @@
 from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.configuracion.schema import TextoPostgres
+from app.reservas.schema import ReservaPublica
+
+NombreCliente = Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, min_length=2, max_length=150)]
+Documento = Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, min_length=5, max_length=30)]
+Telefono = Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+Correo = Annotated[TextoPostgres, Field(max_length=120, pattern=r"^[^\s@]+@[^\s@]+$")]
+Direccion = Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, max_length=200)]
 
 
 class ClienteCreate(BaseModel):
-    tipo_documento: str = Field(..., min_length=2, max_length=20)
-    numero_documento: str = Field(..., min_length=5, max_length=30)
-    nombre_completo: str = Field(..., min_length=2, max_length=150)
-    correo: Optional[str] = Field(default=None, max_length=120)
-    telefono: Optional[str] = Field(default=None, max_length=30)
+    tipo_documento: Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, min_length=2, max_length=20)]
+    numero_documento: Documento
+    nombre_completo: NombreCliente
+    telefono: Telefono
+    correo: Correo | None = None
+    direccion: Direccion | None = None
 
 
 class ClienteUpdate(BaseModel):
-    nombre_completo: Optional[str] = Field(default=None, min_length=2, max_length=150)
-    correo: Optional[str] = Field(default=None, max_length=120)
-    telefono: Optional[str] = Field(default=None, max_length=30)
+    nombre_completo: NombreCliente | None = None
+    numero_documento: Documento | None = None
+    correo: Correo | None = None
+    telefono: Telefono | None = None
+    direccion: Direccion | None = None
 
 
 class ClienteResponse(BaseModel):
@@ -24,6 +37,12 @@ class ClienteResponse(BaseModel):
     tipo_documento: str
     numero_documento: str
     nombre_completo: str
-    correo: Optional[str]
-    telefono: Optional[str]
+    correo: str | None
+    telefono: str | None
+    direccion: str | None
     creado_en: datetime
+
+
+class HistorialCliente(BaseModel):
+    reservas: list[ReservaPublica]
+    mensaje: str | None = None

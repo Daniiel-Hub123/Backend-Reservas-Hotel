@@ -2,7 +2,7 @@
 
 Tarea T02.03 · Ingeniería de Software · Grupo 7
 
-API interna para un hotel con FastAPI y PostgreSQL. Ya están disponibles el acceso, los usuarios, las cuentas contables y los parámetros del hotel. El siguiente bloque es el [catálogo de habitaciones de Xavier](#xavier-y-be-03).
+API interna para un hotel con FastAPI y PostgreSQL. Están disponibles Configuración (BE-01 y BE-02), Habitaciones y Reservas (BE-03 y BE-04), y Clientes y Huéspedes (BE-05 y BE-06).
 
 ## Documentos del proyecto
 
@@ -75,20 +75,14 @@ La contraseña que usaste en el paso 3 conecta FastAPI a PostgreSQL. La que eleg
 | Swagger responde `401` en una ruta protegida. | Inicia sesión otra vez y actualiza el token en **Authorize**. |
 | La API responde `503` al consultar la base de datos. | Comprueba que el servidor PostgreSQL siga activo y reinicia FastAPI si cambiaste la URL de conexión. |
 
-## Xavier y BE-03
+## Probar habitaciones, clientes y reservas
 
-Cuando Swagger devuelva `200` en `GET /salud/base-de-datos`, crea tu rama desde `main`.
+1. Con el token de administrador, configura los parámetros del hotel y registra una habitación habilitada con `POST /api/v1/habitaciones`. [Datos de ejemplo](#datos-de-ejemplo-para-swagger)
+2. Con un usuario de recepción, registra al titular con `POST /api/v1/clientes`. Usa su ID y el de la habitación en `POST /api/v1/reservas`.
+3. Vincula un huésped con `POST /api/v1/huespedes`, indicando el ID de la reserva y su nacionalidad. Después prueba el check-in y el check-out desde las rutas de la reserva.
+4. Consulta el resultado con `GET /api/v1/clientes/{cliente_id}/historial`. El estado de facturación en ese historial queda pendiente de BE-07.
 
-```powershell
-git switch -c feature/be-03-habitaciones
-```
-
-1. **Empieza por RF-RES-02.** Implementa el catálogo bajo `/api/v1/habitaciones`. Registra número único, tipo, capacidad, tarifa por noche y estado operativo. Protege el alta y el cambio de estado para el perfil `administrador`.
-2. **Usa la base del repositorio.** Toma `app/configuracion/` como ejemplo de controlador, servicio, repositorio y modelo. Reutiliza la sesión de base de datos y los permisos del módulo de acceso. Agrega la tabla mediante una migración de Alembic encadenada a la última revisión de `main`. [Acuerdos de diseño](docs/diseno.md)
-3. **Prueba el catálogo en Swagger.** Registra la habitación `204` como doble, con capacidad `2`, tarifa `65.00` y estado habilitada. Verifica el rechazo de un número duplicado y de una capacidad menor o igual a cero.
-4. **Continúa con RF-RES-01.** Configura los horarios del hotel en Swagger con los datos de BE-02. Agrega la consulta de disponibilidad y coordina con BE-04 las consultas de reservas confirmadas o en curso. Una habitación en mantenimiento queda fuera. Si una reserva termina el día 12, otra puede empezar ese mismo día. [Datos de ejemplo](#datos-de-ejemplo-para-swagger) · [Plan de trabajo](docs/plan.md)
-
-Guarda tu avance, los resultados de las pruebas y tu registro de IA en `docs/avances/xavier-siguachi.md`. [Carpeta de avances](docs/avances/)
+Los commits de los módulos se conservan en el historial. [Avances de Xavier](docs/avances/xavier-siguachi.md) · [Avances de Angélica](docs/avances/angelica-panama.md)
 
 ## Datos de ejemplo para Swagger
 

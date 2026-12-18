@@ -15,7 +15,7 @@ Estas rutas sirven para coordinar el desarrollo. Cada tarea define sus esquemas 
 | Módulo | Prefijos propuestos bajo `/api/v1` | Comparte con |
 | --- | --- | --- |
 | Configuración | `/auth`, `/usuarios`, `/perfiles`, `/cuentas-contables`, `/parametros-hotel` | Usuario activo y permisos por operación. Cuenta activa de hospedaje y parámetros del hotel. |
-| Clientes | `/clientes`, `/reservas/{id}/huespedes` | Identificador del titular, huésped vinculado y capacidad acordada con Reservas. |
+| Clientes y huéspedes | `/clientes`, `/huespedes` | Identificador del titular, huésped vinculado y capacidad acordada con Reservas. |
 | Habitaciones y reservas | `/habitaciones`, `/habitaciones/disponibilidad`, `/reservas` | Identificadores de habitación y reserva, estados y fechas que consumen Clientes, Facturación y Reportes. |
 | Facturación y pagos | `/facturas`, `/facturas/{id}/pagos` | Factura vigente para cancelaciones. Operación transaccional de ingresos y reverso con Movimientos. |
 | Movimientos y reportes | `/movimientos`, `/reportes` | Origen del ingreso y del reverso, y consultas sobre estadías, huéspedes y ocupación. |

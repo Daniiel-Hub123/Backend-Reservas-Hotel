@@ -1,15 +1,19 @@
 import unittest
-from fastapi.testclient import TestClient
-from app.main import app
+
+from app.main import create_app
 
 
 class TestClientesHuespedes(unittest.TestCase):
-    def setUp(self):
-        self.client = TestClient(app)
-
-    def test_ruta_clientes_existe(self):
-        res = self.client.get("/api/v1/clientes")
-        self.assertIn(res.status_code, (200, 401))
+    def test_las_rutas_se_documentan_con_autenticacion(self):
+        rutas = create_app().openapi()["paths"]
+        for ruta, metodo in (
+            ("/api/v1/clientes", "get"),
+            ("/api/v1/clientes", "post"),
+            ("/api/v1/clientes/{cliente_id}/historial", "get"),
+            ("/api/v1/huespedes", "post"),
+            ("/api/v1/huespedes/reserva/{reserva_id}", "get"),
+        ):
+            self.assertEqual(rutas[ruta][metodo]["security"], [{"HTTPBearer": []}])
 
 
 if __name__ == "__main__":

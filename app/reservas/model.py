@@ -38,7 +38,10 @@ class Reserva(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     codigo_reserva: Mapped[str] = mapped_column(String(20))
-    cliente_titular_id: Mapped[int] = mapped_column(index=True)
+    cliente_titular_id: Mapped[int] = mapped_column(
+        ForeignKey("clientes.id", name="fk_reserva_cliente_titular", postgresql_not_valid=True),
+        index=True,
+    )
     habitacion_id: Mapped[int] = mapped_column(ForeignKey("habitacion.id"), index=True)
     fecha_entrada: Mapped[date] = mapped_column(Date)
     fecha_salida: Mapped[date] = mapped_column(Date)

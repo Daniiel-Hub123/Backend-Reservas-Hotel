@@ -12,6 +12,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateSchema, DropSchema
 
+from app.clientes.model import Cliente
 from app.configuracion.model import ADMINISTRADOR
 from app.configuracion.schema import UsuarioNuevo
 from app.configuracion.service import crear_administrador_inicial
@@ -78,6 +79,13 @@ class ReservasTest(unittest.IsolatedAsyncioTestCase):
                 activo=True,
             )
             crear_administrador_inicial(db, datos)
+            db.add_all([
+                Cliente(tipo_documento="CEDULA", numero_documento="0000000001",
+                        nombre_completo="Cliente Uno", telefono="070000001"),
+                Cliente(tipo_documento="CEDULA", numero_documento="0000000002",
+                        nombre_completo="Cliente Dos", telefono="070000002"),
+            ])
+            db.commit()
 
     async def asyncSetUp(self) -> None:
         api = create_app(self.url)
@@ -177,9 +185,10 @@ class ReservasTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.post(f"{API}/reservas", json=payload, headers=contabilidad)).status_code, 403)
 
         with patch("app.habitaciones.service.fecha_actual_en_zona", return_value=date(2026, 12, 10)):
-            with patch("app.reservas.service.verificar_cliente_existe", return_value=False):
-                sin_cliente = await self.client.post(f"{API}/reservas", json=payload, headers=recepcion)
-                self.assertEqual(sin_cliente.status_code, 404)
+            sin_cliente = await self.client.post(
+                f"{API}/reservas", json={**payload, "cliente_titular_id": 999}, headers=recepcion
+            )
+            self.assertEqual(sin_cliente.status_code, 404)
 
             invalida_pasada = await self.client.post(
                 f"{API}/reservas",
@@ -433,10 +442,28 @@ class ReservasTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(sin_huespedes.status_code, 409)
             self.assertIn("huésped vinculado", sin_huespedes.json()["detail"])
 
-            with patch("app.reservas.service.contar_huespedes_reserva", return_value=1):
-                en_curso = await self.client.post(f"{API}/reservas/{reserva_id}/check-in", headers=recepcion)
-                self.assertEqual(en_curso.status_code, 200, en_curso.text)
-                self.assertEqual(en_curso.json()["estado"], "en_curso")
+            huesped = {
+                "reserva_id": reserva_id,
+                "nombre_completo": "Huésped Uno",
+                "documento": "0000000101",
+                "nacionalidad": "Ecuatoriana",
+            }
+            self.assertEqual((await self.client.post(f"{API}/huespedes", json=huesped)).status_code, 401)
+            vinculado = await self.client.post(f"{API}/huespedes", json=huesped, headers=recepcion)
+            self.assertEqual(vinculado.status_code, 201, vinculado.text)
+            self.assertIsNone(vinculado.json()["cliente_id"])
+            lista = await self.client.get(f"{API}/huespedes/reserva/{reserva_id}", headers=recepcion)
+            self.assertEqual([datos["id"] for datos in lista.json()], [vinculado.json()["id"]])
+            dos_alta = await asyncio.gather(*(
+                self.client.post(
+                    f"{API}/huespedes", json={**huesped, "documento": documento}, headers=recepcion
+                )
+                for documento in ("0000000102", "0000000103")
+            ))
+            self.assertEqual(sorted(respuesta.status_code for respuesta in dos_alta), [201, 409])
+            en_curso = await self.client.post(f"{API}/reservas/{reserva_id}/check-in", headers=recepcion)
+            self.assertEqual(en_curso.status_code, 200, en_curso.text)
+            self.assertEqual(en_curso.json()["estado"], "en_curso")
 
             cancelar_en_curso = await self.client.post(
                 f"{API}/reservas/{reserva_id}/cancelar",
@@ -468,3 +495,41 @@ class ReservasTest(unittest.IsolatedAsyncioTestCase):
             detalle = await self.client.get(f"{API}/reservas/{reserva_id}", headers=self.admin)
             self.assertEqual(detalle.status_code, 200)
             self.assertEqual(detalle.json()["estado"], "finalizada")
+            historial = await self.client.get(
+                f"{API}/clientes/1/historial", params={"estado": "finalizada"}, headers=recepcion
+            )
+            self.assertEqual(historial.status_code, 200, historial.text)
+            self.assertEqual([reserva["id"] for reserva in historial.json()["reservas"]], [reserva_id])
+            cambio_documento = await self.client.put(
+                f"{API}/clientes/1", json={"numero_documento": "0000000100"}, headers=recepcion
+            )
+            self.assertEqual(cambio_documento.status_code, 409)
+
+    async def test_clientes_registro_busqueda_y_actualizacion(self) -> None:
+        _, recepcion = await self.crear_personal("recepcion", "recepcionista")
+        datos = {
+            "nombre_completo": "Hotel de prueba",
+            "tipo_documento": "ruc",
+            "numero_documento": "9876543210123",
+            "telefono": "070000003",
+            "direccion": "Calle de prueba",
+        }
+        self.assertEqual((await self.client.get(f"{API}/clientes")).status_code, 401)
+        incorrecto = await self.client.post(
+            f"{API}/clientes", json={**datos, "correo": "correo-invalido"}, headers=recepcion
+        )
+        self.assertEqual(incorrecto.status_code, 422)
+        nuevo = await self.client.post(f"{API}/clientes", json=datos, headers=recepcion)
+        self.assertEqual(nuevo.status_code, 201, nuevo.text)
+        cliente_id = nuevo.json()["id"]
+        repetido = await self.client.post(
+            f"{API}/clientes", json={**datos, "numero_documento": " 9876543210123 "}, headers=recepcion
+        )
+        self.assertEqual(repetido.status_code, 409)
+        listado = await self.client.get(f"{API}/clientes", params={"nombre": "de prueba"}, headers=recepcion)
+        self.assertEqual([cliente["id"] for cliente in listado.json()], [cliente_id])
+        editado = await self.client.put(
+            f"{API}/clientes/{cliente_id}", json={"telefono": "070000099"}, headers=recepcion
+        )
+        self.assertEqual(editado.status_code, 200, editado.text)
+        self.assertEqual(editado.json()["telefono"], "070000099")

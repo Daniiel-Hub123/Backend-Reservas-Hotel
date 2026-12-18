@@ -30,5 +30,6 @@ Los bloques indican dependencias. El equipo puede trabajar en paralelo una vez a
 ## Seguimiento en Git
 
 - **Registro por integrante.** Consulta la implementación de BE-01 y BE-02, sus pruebas y el registro de IA en el [avance de Daniel](avances/daniel-barros.md). Facturación y Movimientos usarán los [acuerdos de diseño](diseno.md) para conectar sus operaciones.
+- **Integración hasta BE-06.** Habitaciones y Reservas se incorporaron mediante los PR #1 y #2 de Xavier. Los commits `b0fc5a4` y `7d0ac5e` conservan la implementación y el registro de Angélica. El ajuste de integración conecta Reservas con el titular y los huéspedes. El estado de facturación del historial y la comprobación de facturas vigentes en cancelaciones se completarán con BE-07.
 - **Ramas y cambios.** Vincular cada rama y contribución con su ID, por ejemplo `feature/be-08-pagos`. Al integrar, incluir el requisito, un caso permitido, un rechazo relevante, las migraciones y las rutas OpenAPI afectadas.
 - **Revisión.** Para cambios entre módulos, pedir revisión al responsable del módulo relacionado. En el repositorio compartido, conservar el enlace a la tarea y a la contribución de cada integrante.

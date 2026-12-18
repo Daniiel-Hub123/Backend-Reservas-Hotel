@@ -3,19 +3,20 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app.clientes.model import Cliente
 from app.configuracion.model import Usuario
 from app.configuracion.service import Conflicto, RecursoInexistente
 from app.habitaciones import repository as habitaciones_repository
 from app.habitaciones import service as habitaciones_service
 from app.habitaciones.service import DatosInvalidos
+from app.huespedes.repository import HuespedRepository
 from app.reservas import repository
 from app.reservas.model import CANCELADA, CONFIRMADA, EN_CURSO, FINALIZADA, Reserva
 from app.reservas.schema import DatosReserva
 
 
 def verificar_cliente_existe(db: Session, cliente_titular_id: int) -> bool:
-    """Punto de integración con BE-05 para validar la existencia del cliente titular."""
-    return True
+    return db.get(Cliente, cliente_titular_id, with_for_update=True) is not None
 
 
 def tiene_factura_vigente(db: Session, reserva_id: int) -> bool:
@@ -24,8 +25,7 @@ def tiene_factura_vigente(db: Session, reserva_id: int) -> bool:
 
 
 def contar_huespedes_reserva(db: Session, reserva_id: int) -> int:
-    """Punto de integración con BE-06 para exigir al menos un huésped vinculado en check-in."""
-    return 0
+    return HuespedRepository(db).contar_por_reserva(reserva_id)
 
 
 def listar_reservas(
