@@ -2,16 +2,22 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
-from app.configuracion.schema import TextoPostgres
+from app.configuracion.schema import validar_texto_postgres
 from app.habitaciones.model import HABILITADA
 
 EstadoHabitacion = Literal["habilitada", "mantenimiento", "fuera_de_servicio"]
 NumeroHabitacion = Annotated[
-    TextoPostgres, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=20)
+    str,
+    StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=20),
+    AfterValidator(validar_texto_postgres),
 ]
-TipoHabitacion = Annotated[TextoPostgres, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+TipoHabitacion = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=50),
+    AfterValidator(validar_texto_postgres),
+]
 
 
 class DatosHabitacion(BaseModel):

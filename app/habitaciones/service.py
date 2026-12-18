@@ -10,6 +10,7 @@ from app.configuracion.service import Conflicto, RecursoInexistente
 from app.habitaciones import repository
 from app.habitaciones.model import FUERA_DE_SERVICIO, MANTENIMIENTO, Habitacion
 from app.habitaciones.schema import DatosHabitacion, DisponibilidadRespuesta
+from app.reservas import repository as reservas_repository
 
 MENSAJE_SIN_DISPONIBILIDAD = "No existen habitaciones disponibles para las fechas seleccionadas"
 
@@ -39,15 +40,15 @@ def hay_solapamiento_fechas(
 
 
 def consultar_reservas_vigentes_en_conflicto(db: Session, habitacion_id: int, desde_fecha: date) -> list[str]:
-    """Punto de integración con BE-04 para verificar reservas confirmadas o en curso."""
-    return []
+    """Consulta reservas confirmadas o en curso que bloquean mantenimiento o fuera de servicio."""
+    return reservas_repository.listar_codigos_reservas_vigentes_desde(db, habitacion_id, desde_fecha)
 
 
 def consultar_habitaciones_ocupadas_en_rango(
     db: Session, fecha_entrada: date, fecha_salida: date
 ) -> set[int]:
-    """Punto de integración con BE-04 para excluir habitaciones con reservas confirmadas o en curso."""
-    return set()
+    """Consulta habitaciones ocupadas por reservas confirmadas o en curso en el rango."""
+    return reservas_repository.listar_habitaciones_ocupadas_en_rango(db, fecha_entrada, fecha_salida)
 
 
 def listar_habitaciones(db: Session) -> list[Habitacion]:

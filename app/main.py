@@ -12,12 +12,15 @@ from app.configuracion.service import AccesoNoAutorizado, Conflicto, RecursoInex
 from app.database import create_database_engine, get_database_url
 from app.habitaciones.controller import router as habitaciones_router
 from app.habitaciones.service import DatosInvalidos
+from app.reservas.controller import router as reservas_router
 from app.sistema.controller import create_system_router
 from app.sistema.repository import DatabaseRepository
 from app.sistema.service import HealthService
 
 
 def mensaje_validacion(tipo: str, campo: object, contexto: dict) -> str:
+    if campo == "motivo" and tipo in ("missing", "string_too_short"):
+        return "Indica el motivo de la cancelación."
     if tipo == "missing":
         return "Completa este campo."
     if tipo == "string_too_short" or (tipo == "too_short" and campo == "contrasena"):
@@ -32,9 +35,11 @@ def mensaje_validacion(tipo: str, campo: object, contexto: dict) -> str:
         return "Elige activo, pasivo, patrimonio, ingreso o gasto."
     if tipo == "literal_error" and campo == "estado_operativo":
         return "Elige habilitada, mantenimiento o fuera_de_servicio."
-    if campo in ("capacidad_maxima", "capacidad_minima"):
+    if tipo == "literal_error" and campo == "estado":
+        return "Elige confirmada, en_curso, finalizada o cancelada."
+    if campo in ("capacidad_maxima", "capacidad_minima", "cliente_titular_id", "habitacion_id"):
         return "Escribe un número entero mayor que 0."
-    if campo in ("fecha_entrada", "fecha_salida"):
+    if campo in ("fecha_entrada", "fecha_salida", "fecha_desde", "fecha_hasta"):
         return "Usa una fecha válida en formato AAAA-MM-DD."
     if campo == "tarifa_noche":
         return "Escribe una tarifa mayor que 0.00 con hasta dos decimales."
@@ -68,6 +73,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
     api.include_router(create_system_router(HealthService(DatabaseRepository(engine))))
     api.include_router(configuracion_router)
     api.include_router(habitaciones_router)
+    api.include_router(reservas_router)
 
     @api.exception_handler(AccesoNoAutorizado)
     async def acceso_no_autorizado(_: Request, error: AccesoNoAutorizado) -> JSONResponse:
