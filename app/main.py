@@ -13,6 +13,8 @@ from app.database import create_database_engine, get_database_url
 from app.habitaciones.controller import router as habitaciones_router
 from app.habitaciones.service import DatosInvalidos
 from app.reservas.controller import router as reservas_router
+from app.clientes.controller import router as clientes_router
+from app.huespedes.controller import router as huespedes_router
 from app.sistema.controller import create_system_router
 from app.sistema.repository import DatabaseRepository
 from app.sistema.service import HealthService
@@ -74,6 +76,8 @@ def create_app(database_url: str | None = None) -> FastAPI:
     api.include_router(configuracion_router)
     api.include_router(habitaciones_router)
     api.include_router(reservas_router)
+    api.include_router(clientes_router)
+    api.include_router(huespedes_router)
 
     @api.exception_handler(AccesoNoAutorizado)
     async def acceso_no_autorizado(_: Request, error: AccesoNoAutorizado) -> JSONResponse:
