@@ -20,8 +20,8 @@ def verificar_cliente_existe(db: Session, cliente_titular_id: int) -> bool:
 
 
 def tiene_factura_vigente(db: Session, reserva_id: int) -> bool:
-    """Punto de integración con BE-07 para impedir cancelar una reserva con factura emitida vigente."""
-    return False
+    from app.facturacion.repository import factura_vigente
+    return factura_vigente(db, reserva_id) is not None
 
 
 def contar_huespedes_reserva(db: Session, reserva_id: int) -> int:
