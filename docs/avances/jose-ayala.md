@@ -26,6 +26,8 @@ Pendiente ejecutar en Swagger con PostgreSQL configurado. Casos previstos: emiti
 
 Al momento de esta implementación el repositorio no contiene `app/movimientos/` ni la migración BE-09. Para mantener la atomicidad requerida, se añadió el registro mínimo `movimiento_pago` dentro de la misma transacción del pago. Cuando BE-09 esté disponible, su API debe consumir o reemplazar esta tabla manteniendo la transacción compartida y sin duplicar ingresos.
 
+**Actualización con BE-09.** La migración `0008` traslada esos registros a `movimiento` y elimina `movimiento_pago`. `registrar_pago()` y `anular_pago()` llaman ahora a `registrar_ingreso_de_pago()` y `registrar_reverso_de_ingreso()` dentro de la misma transacción. Detalle en el [avance de Matías](matias-sinchi.md).
+
 ## Uso de IA
 
 - **Herramienta y alcance.** OpenAI Codex; lectura de `docs/plan.md` y `docs/diseno.md`, implementación en capas de facturación y pagos, y conexión con la reserva y configuración.

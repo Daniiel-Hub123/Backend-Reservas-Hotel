@@ -50,6 +50,19 @@ Los servicios de facturación y movimientos usarán las siguientes funciones de 
 
 Las funciones dejan los cambios pendientes hasta el `commit` de la operación original. Así se conserva la moneda después de la primera operación monetaria y el código y la clasificación de una cuenta después de su primer movimiento. Si se revierte la transacción, también se revierten esas marcas. Cada movimiento guardará una clave foránea a `cuenta_contable.id`. Para un reverso se reutiliza la cuenta del movimiento original según RF-MOV-03, incluso si quedó inactiva. Si se desactiva la cuenta elegida para hospedaje, un nuevo cobro queda bloqueado hasta seleccionar una cuenta de ingreso activa.
 
+## Contrato disponible de movimientos y reportes
+
+La migración `0008` crea `movimiento` y reemplaza la tabla provisional `movimiento_pago`. Ingresos y gastos se guardan con importe positivo y los reversos con el signo contrario. Un movimiento no se edita ni se elimina.
+
+Pagos usa estas funciones de `app/movimientos/service.py` con la **misma sesión** del cobro. Ninguna confirma la transacción.
+
+| Operación | Llamada |
+| --- | --- |
+| Registrar el ingreso de un pago | `registrar_ingreso_de_pago(db, pago, factura, usuario)`. El pago debe tener `id` (`flush`). Valida la cuenta de hospedaje activa y rechaza un segundo ingreso para el mismo pago. |
+| Anular un pago | `registrar_reverso_de_ingreso(db, pago, motivo, usuario)`. Reutiliza la cuenta del ingreso original, incluso si quedó inactiva. |
+
+Los gastos se registran con `POST /movimientos/gastos` y se corrigen con `POST /movimientos/{id}/reverso`. Los ingresos solo se reversan al anular el pago. Los reportes son consultas de solo lectura sobre `movimiento`, reservas, huéspedes y habitaciones.
+
 ## Fuentes del proyecto
 
 | Documento | Apartados de consulta |
