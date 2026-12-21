@@ -5,10 +5,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.configuracion.model import Usuario
-from app.configuracion.service import Conflicto, RecursoInexistente, preparar_cuenta_para_movimiento, preparar_operacion_monetaria
+from app.configuracion.service import Conflicto, RecursoInexistente, preparar_operacion_monetaria
 from app.facturacion import repository
-from app.facturacion.model import Factura, MovimientoPago, Pago
+from app.facturacion.model import Factura, Pago
 from app.facturacion.schema import PagoNuevo
+from app.movimientos.service import registrar_ingreso_de_pago, registrar_reverso_de_ingreso
 from app.reservas.model import CONFIRMADA, EN_CURSO
 
 CENTAVO = Decimal("0.01")
@@ -72,12 +73,11 @@ def registrar_pago(db: Session, factura_id: int, datos: PagoNuevo, usuario: Usua
         raise Conflicto("Indica una referencia para el pago con tarjeta o transferencia.")
     if referencia and repository.referencia_usada(db, datos.forma_pago, referencia):
         raise Conflicto("La referencia ya fue registrada para esta forma de pago.")
-    cuenta = preparar_cuenta_para_movimiento(db, "ingreso")
     pago = Pago(factura_id=factura.id, forma_pago=datos.forma_pago, referencia=referencia,
         importe=datos.importe, estado="vigente", usuario_registro_id=usuario.id, fecha_registro=datetime.now(UTC))
     db.add(pago)
     db.flush()
-    db.add(MovimientoPago(pago_id=pago.id, cuenta_id=cuenta.id, tipo="ingreso", importe=pago.importe, fecha=pago.fecha_registro))
+    registrar_ingreso_de_pago(db, pago, factura, usuario)
     factura.saldo -= pago.importe
     try:
         db.commit()
@@ -96,12 +96,11 @@ def anular_pago(db: Session, factura_id: int, pago_id: int, motivo: str, usuario
         raise RecursoInexistente("El pago indicado no existe para esta factura.")
     if pago.estado != "vigente":
         raise Conflicto("El pago ya está anulado.")
-    movimiento = db.query(MovimientoPago).filter_by(pago_id=pago.id, tipo="ingreso").one()
     pago.estado = "anulado"
     pago.motivo_anulacion = motivo
     pago.usuario_anulacion_id = usuario.id
     pago.fecha_anulacion = datetime.now(UTC)
     factura.saldo += pago.importe
-    db.add(MovimientoPago(pago_id=pago.id, cuenta_id=movimiento.cuenta_id, tipo="reverso", importe=pago.importe, fecha=datetime.now(UTC)))
+    registrar_reverso_de_ingreso(db, pago, motivo, usuario)
     db.commit()
     return pago
