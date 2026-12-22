@@ -61,7 +61,32 @@ Se añadió [tests/test_movimientos_reportes.py](../../tests/test_movimientos_re
 | Permisos de cada ruta. | `401` sin sesión y `403` con un perfil no autorizado. | Coincide. |
 | Rendimiento del libro diario con 50 000 movimientos en un año. | Menos de 3 s. | 0,89 s. |
 
-Quedan pendientes las pruebas manuales en Swagger con la instalación local de PostgreSQL, así como los casos de usuarios simultáneos de `RNF-02` que coordina BE-11.
+Quedan pendientes los casos de usuarios simultáneos de `RNF-02` que coordina BE-11.
+
+## Pruebas de las rutas contra la API en ejecución
+
+Se arrancó la API con `uvicorn` sobre PostgreSQL 17, con una base nueva y las migraciones aplicadas. Se comprobó que `/docs` carga y lista las siete rutas nuevas. Después se ejecutó el recorrido completo con peticiones HTTP, las mismas que envía Swagger, y los 28 casos dieron el resultado esperado. No se usó la interfaz gráfica de `/docs`.
+
+| Ruta y prueba | Resultado esperado | Resultado obtenido |
+| --- | --- | --- |
+| `POST /facturas/{id}/pagos` con 50,00 sobre 126,50, referencia `TX-001`. | `201` y un ingreso de 50,00 con esa referencia. | `201`. `GET /movimientos?tipo=ingreso` devolvió un ingreso con el concepto «Cobro factura N.º FAC-000001 – reserva RES-0001». |
+| Repetir la referencia y pagar 999,00. | `409` en ambos casos. | `409` y `409`. |
+| `GET /movimientos` sin sesión y con perfil recepcionista. | `401` y `403`. | `401` y `403`. |
+| `POST /movimientos/gastos` con 35,00 y comprobante `001-001-000123`. | `201`. | `201`. |
+| Repetir proveedor y comprobante. | `409` que indica el gasto ya registrado. | `409`: «El comprobante 001-001-000123 del proveedor Limpieza SA ya está registrado en el gasto N.º 2.» |
+| Gasto con fecha futura, importe 0 o cuenta de ingreso. | `422`, `422` y `409`. | `422`, `422` y `409`. |
+| `POST /movimientos/{id}/reverso` sobre el gasto y repetirlo. | `201` con −35,00 y luego `409`. | `201` con importe `-35.00` y luego `409`. |
+| Reverso manual de un ingreso. | `409`. | `409`. |
+| `GET /movimientos/99999`. | `404`. | `404`. |
+| `GET /reportes/libro-diario` del día con ingreso, gasto y reverso. | Debe 35,00, haber 85,00 y neto 50,00. | Debe 35,00, haber 85,00 y neto 50,00. |
+| Libro diario con inicio posterior al cierre y con un período sin movimientos. | `422` y el aviso «No se encontraron movimientos…». | `422` y el aviso esperado. |
+| Anular el pago de 50,00 y repetir el libro diario. | Un reverso de ingreso de 50,00 en el debe y neto 0,00. | Reverso de 50,00 en el debe y neto 0,00. |
+| `GET /reportes/huespedes` con dos estadías en curso y una reserva solo confirmada. | Orden por entrada descendente, sin la reserva confirmada. | Beto Ruiz (habitación 102) y Ana Torres (habitación 101). |
+| Huéspedes de una habitación sin ocupación, de una inexistente y con perfil contabilidad. | Aviso, `404` y `403`. | «No existen registros para la habitación 103 en el período seleccionado», `404` y `403`. |
+| `GET /reportes/ocupacion` de 4 días con 3 habitaciones habilitadas y una en mantenimiento. | 12 noches disponibles y 6 ocupadas: 50,00 %. | 12, 6 y 50,00 %. |
+| Ocupación por tipo, `detalle` inválido y perfil recepcionista. | Doble 75,00 % y Suite 0,00 %, luego `422` y `403`. | Doble 6 de 8 (75,00 %), Suite 0 de 4 (0,00 %), `422` y `403`. |
+
+Falta repetir estos casos desde la interfaz gráfica de Swagger.
 
 ## Uso de IA
 
