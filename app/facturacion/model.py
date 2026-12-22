@@ -52,13 +52,3 @@ class Pago(Base):
     usuario_anulacion_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
     fecha_anulacion: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-
-class MovimientoPago(Base):
-    __tablename__ = "movimiento_pago"
-    __table_args__ = (UniqueConstraint("pago_id", "tipo", name="uq_movimiento_pago_tipo"),)
-    id: Mapped[int] = mapped_column(primary_key=True)
-    pago_id: Mapped[int] = mapped_column(ForeignKey("pago.id"), index=True)
-    cuenta_id: Mapped[int] = mapped_column(ForeignKey("cuenta_contable.id"))
-    tipo: Mapped[str] = mapped_column(String(10))
-    importe: Mapped[Decimal] = mapped_column(Numeric(12, 2))
-    fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True))

@@ -16,6 +16,8 @@ from app.reservas.controller import router as reservas_router
 from app.clientes.controller import router as clientes_router
 from app.huespedes.controller import router as huespedes_router
 from app.facturacion.controller import router as facturacion_router
+from app.movimientos.controller import router as movimientos_router
+from app.reportes.controller import router as reportes_router
 from app.sistema.controller import create_system_router
 from app.sistema.repository import DatabaseRepository
 from app.sistema.service import HealthService
@@ -42,14 +44,23 @@ def mensaje_validacion(tipo: str, campo: object, contexto: dict) -> str:
         return "Elige confirmada, en_curso, finalizada o cancelada."
     if campo in ("capacidad_maxima", "capacidad_minima", "cliente_titular_id", "habitacion_id"):
         return "Escribe un número entero mayor que 0."
-    if campo in ("fecha_entrada", "fecha_salida", "fecha_desde", "fecha_hasta"):
+    if campo in ("fecha_entrada", "fecha_salida", "fecha_desde", "fecha_hasta", "fecha_inicio", "fecha_fin", "fecha"):
         return "Usa una fecha válida en formato AAAA-MM-DD."
+    if campo == "importe":
+        return "Escribe un importe mayor que 0.00 con hasta dos decimales."
+    if tipo == "literal_error" and campo == "tipo":
+        return "Elige ingreso, gasto o reverso."
+    if tipo == "literal_error" and campo == "detalle":
+        return "Elige diario o tipo."
+    if campo == "cuenta_id":
+        return "Escribe un número entero mayor que 0."
     if campo == "tarifa_noche":
         return "Escribe una tarifa mayor que 0.00 con hasta dos decimales."
     return {
         "bool_parsing": "Usa true o false.",
         "string_type": "Escribe un texto.",
         "texto_con_nulo": "Quita los caracteres nulos del texto.",
+        "texto_vacio": "Escribe un texto que no esté vacío.",
         "zona_horaria_invalida": "Usa una zona horaria como America/Guayaquil.",
     }.get(tipo, "Revisa el valor de este campo.")
 
@@ -80,6 +91,8 @@ def create_app(database_url: str | None = None) -> FastAPI:
     api.include_router(clientes_router)
     api.include_router(huespedes_router)
     api.include_router(facturacion_router)
+    api.include_router(movimientos_router)
+    api.include_router(reportes_router)
 
     @api.exception_handler(AccesoNoAutorizado)
     async def acceso_no_autorizado(_: Request, error: AccesoNoAutorizado) -> JSONResponse:

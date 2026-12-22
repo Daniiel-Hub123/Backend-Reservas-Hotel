@@ -2,7 +2,7 @@
 
 Tarea T02.03 · Ingeniería de Software · Grupo 7
 
-API interna para un hotel con FastAPI y PostgreSQL. Están disponibles Configuración (BE-01 y BE-02), Habitaciones y Reservas (BE-03 y BE-04), y Clientes y Huéspedes (BE-05 y BE-06).
+API interna para un hotel con FastAPI y PostgreSQL. Están disponibles Configuración (BE-01 y BE-02), Habitaciones y Reservas (BE-03 y BE-04), Clientes y Huéspedes (BE-05 y BE-06), Facturas y Pagos (BE-07 y BE-08), y Movimientos y Reportes (BE-09 y BE-10).
 
 ## Documentos del proyecto
 
@@ -82,7 +82,7 @@ La contraseña que usaste en el paso 3 conecta FastAPI a PostgreSQL. La que eleg
 3. Vincula un huésped con `POST /api/v1/huespedes`, indicando el ID de la reserva y su nacionalidad. Después prueba el check-in y el check-out desde las rutas de la reserva.
 4. Consulta el resultado con `GET /api/v1/clientes/{cliente_id}/historial`. El estado de facturación en ese historial queda pendiente de BE-07.
 
-Los commits de los módulos se conservan en el historial. [Avances de Xavier](docs/avances/xavier-siguachi.md) · [Avances de Angélica](docs/avances/angelica-panama.md)
+Los commits de los módulos se conservan en el historial. [Avances de Xavier](docs/avances/xavier-siguachi.md) · [Avances de Angélica](docs/avances/angelica-panama.md) · [Avances de Matías](docs/avances/matias-sinchi.md)
 
 ## Datos de ejemplo para Swagger
 
@@ -132,6 +132,27 @@ Ejecuta `PUT /api/v1/parametros-hotel` reemplazando `1` por el `id` de la cuenta
 ```
 
 Consulta `GET /api/v1/parametros-hotel`. Si reenvías el `PUT` con la hora `25:00`, debe responder `422` y conservar los valores guardados. [Resultados de las pruebas de BE-01 y BE-02](docs/avances/daniel-barros.md)
+
+### Movimientos y reportes · BE-09 y BE-10
+
+Cada pago crea su ingreso. Consúltalo con `GET /api/v1/movimientos?tipo=ingreso`. Para los gastos, crea antes una cuenta de clasificación `gasto` y usa su `id` en `POST /api/v1/movimientos/gastos`. Con el perfil `contabilidad` o `administrador`, un alta válida devuelve `201` y repetir el proveedor y el comprobante devuelve `409`.
+
+```json
+{
+  "fecha": "2026-12-21",
+  "concepto": "Compra de artículos de limpieza",
+  "importe": "35.00",
+  "cuenta_id": 2,
+  "proveedor": "Limpieza SA",
+  "comprobante": "001-001-000123"
+}
+```
+
+Corrige un gasto con `POST /api/v1/movimientos/{id}/reverso` y el cuerpo `{"motivo": "Compra devuelta"}`. Un ingreso solo se reversa al anular su pago. Después prueba los reportes:
+
+- `GET /api/v1/reportes/libro-diario?fecha_inicio=2026-12-01&fecha_fin=2026-12-31`. Muestra debe, haber, totales y resultado neto.
+- `GET /api/v1/reportes/huespedes?numero_habitacion=101`. Lista a los huéspedes de estadías en curso o finalizadas.
+- `GET /api/v1/reportes/ocupacion?fecha_inicio=2026-12-01&fecha_fin=2026-12-10&detalle=tipo`. Con 30 noches ocupadas de 50 disponibles calcula 60 %. [Pruebas de BE-09 y BE-10](docs/avances/matias-sinchi.md)
 
 ## Pruebas automatizadas
 
