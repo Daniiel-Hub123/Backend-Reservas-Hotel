@@ -51,6 +51,8 @@ class Reserva(Base):
     estado: Mapped[str] = mapped_column(String(20), index=True)
     usuario_registro_id: Mapped[int] = mapped_column(ForeignKey("usuario.id"))
     fecha_registro: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    fecha_check_in: Mapped[date | None] = mapped_column(Date)
+    fecha_check_out: Mapped[date | None] = mapped_column(Date)
     motivo_cancelacion: Mapped[str | None] = mapped_column(String(250))
     usuario_cancelacion_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
     fecha_cancelacion: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

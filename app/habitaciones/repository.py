@@ -10,6 +10,13 @@ def listar_habitaciones(db: Session) -> list[Habitacion]:
     return list(db.scalars(select(Habitacion).order_by(Habitacion.numero)))
 
 
+def numeros_por_habitacion(db: Session, ids: Collection[int]) -> dict[int, str]:
+    if not ids:
+        return {}
+    filas = db.execute(select(Habitacion.id, Habitacion.numero).where(Habitacion.id.in_(ids)))
+    return {habitacion_id: numero for habitacion_id, numero in filas}
+
+
 def listar_habitaciones_habilitadas(
     db: Session,
     *,

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -43,6 +43,11 @@ class ClienteResponse(BaseModel):
     creado_en: datetime
 
 
+class ReservaEnHistorial(ReservaPublica):
+    habitacion: str
+    estado_facturacion: Literal["sin_facturar", "emitida", "anulada"]
+
+
 class HistorialCliente(BaseModel):
-    reservas: list[ReservaPublica]
+    reservas: list[ReservaEnHistorial]
     mensaje: str | None = None

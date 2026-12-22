@@ -8,7 +8,7 @@ from app.configuracion import repository as configuracion_repository
 from app.configuracion import service as configuracion_service
 from app.configuracion.service import Conflicto, RecursoInexistente
 from app.habitaciones import repository
-from app.habitaciones.model import FUERA_DE_SERVICIO, MANTENIMIENTO, Habitacion
+from app.habitaciones.model import FUERA_DE_SERVICIO, MANTENIMIENTO, EstadoHabitacionHistorico, Habitacion
 from app.habitaciones.schema import DatosHabitacion, DisponibilidadRespuesta
 from app.reservas import repository as reservas_repository
 
@@ -104,6 +104,10 @@ def registrar_habitacion(db: Session, datos: DatosHabitacion) -> Habitacion:
     habitacion = Habitacion(**datos.model_dump())
     db.add(habitacion)
     try:
+        db.flush()
+        db.add(EstadoHabitacionHistorico(
+            habitacion_id=habitacion.id, desde=fecha_actual_hotel(db), estado=habitacion.estado_operativo,
+        ))
         db.commit()
     except IntegrityError as error:
         db.rollback()
@@ -117,9 +121,12 @@ def cambiar_estado_habitacion(db: Session, habitacion_id: int, estado_operativo:
     habitacion = repository.bloquear_habitacion(db, habitacion_id)
     if habitacion is None:
         raise RecursoInexistente("La habitación indicada no existe.")
+    if habitacion.estado_operativo == estado_operativo:
+        return habitacion
 
+    hoy = fecha_actual_hotel(db)
     if estado_operativo in (MANTENIMIENTO, FUERA_DE_SERVICIO):
-        conflictos = consultar_reservas_vigentes_en_conflicto(db, habitacion.id, fecha_actual_hotel(db))
+        conflictos = consultar_reservas_vigentes_en_conflicto(db, habitacion.id, hoy)
         if conflictos:
             codigos = ", ".join(conflictos)
             raise Conflicto(
@@ -128,5 +135,6 @@ def cambiar_estado_habitacion(db: Session, habitacion_id: int, estado_operativo:
             )
 
     habitacion.estado_operativo = estado_operativo
+    db.add(EstadoHabitacionHistorico(habitacion_id=habitacion.id, desde=hoy, estado=estado_operativo))
     db.commit()
     return habitacion

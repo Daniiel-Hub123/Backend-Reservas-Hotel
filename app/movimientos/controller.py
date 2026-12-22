@@ -10,7 +10,8 @@ from app.movimientos.model import Movimiento
 from app.movimientos.schema import GastoNuevo, MovimientoPublico, ReversoNuevo
 
 router = APIRouter(prefix="/api/v1/movimientos", tags=["Movimientos"])
-contable = Annotated[Usuario, Depends(requerir_perfiles(CONTABILIDAD, ADMINISTRADOR))]
+consulta_contable = Annotated[Usuario, Depends(requerir_perfiles(CONTABILIDAD, ADMINISTRADOR))]
+contable = Annotated[Usuario, Depends(requerir_perfiles(CONTABILIDAD))]
 
 ACCESO = {
     401: {"description": "Sesión inválida o expirada."},
@@ -37,7 +38,7 @@ REVERSO = {
 )
 def listar(
     db: BaseDatos,
-    _: contable,
+    _: consulta_contable,
     fecha_desde: Annotated[date | None, Query(description="Fecha inicial, AAAA-MM-DD.")] = None,
     fecha_hasta: Annotated[date | None, Query(description="Fecha final, AAAA-MM-DD.")] = None,
     tipo: Annotated[Literal["ingreso", "gasto", "reverso"] | None, Query(description="Tipo de movimiento.")] = None,
@@ -60,7 +61,7 @@ def registrar_gasto(datos: GastoNuevo, db: BaseDatos, usuario: contable) -> Movi
     "/{movimiento_id}", response_model=MovimientoPublico,
     summary="Consultar un movimiento", responses=CONSULTA,
 )
-def consultar(movimiento_id: int, db: BaseDatos, _: contable) -> Movimiento:
+def consultar(movimiento_id: int, db: BaseDatos, _: consulta_contable) -> Movimiento:
     return service.consultar_movimiento(db, movimiento_id)
 
 

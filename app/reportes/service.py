@@ -1,12 +1,14 @@
 """Reportes de solo lectura: libro diario, registro de huéspedes y ocupación."""
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from itertools import groupby, pairwise
 
 from sqlalchemy.orm import Session
 
 from app.configuracion.service import Conflicto, RecursoInexistente
 from app.habitaciones import repository as habitaciones_repository
+from app.habitaciones.model import HABILITADA
 from app.habitaciones.service import DatosInvalidos
 from app.movimientos.model import GASTO, INGRESO, REVERSO
 from app.reportes import repository
@@ -65,6 +67,7 @@ def registro_huespedes(
             huesped_id=huesped.id, nombre_completo=huesped.nombre_completo, documento=huesped.documento,
             nacionalidad=huesped.nacionalidad, habitacion=habitacion.numero, reserva_codigo=reserva.codigo_reserva,
             fecha_entrada=reserva.fecha_entrada, fecha_salida=reserva.fecha_salida,
+            fecha_check_in=reserva.fecha_check_in, fecha_check_out=reserva.fecha_check_out,
         )
         for huesped, reserva, habitacion in repository.huespedes_alojados(db, fecha_inicio, fecha_fin, habitacion_id)
     ]
@@ -81,7 +84,29 @@ def registro_huespedes(
 
 
 def porcentaje(ocupadas: int, disponibles: int) -> Decimal:
+    if disponibles == 0:
+        return CERO
     return (Decimal(ocupadas) * 100 / Decimal(disponibles)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def habitaciones_por_noche(
+    db: Session, fecha_inicio: date, fecha_fin: date,
+) -> tuple[dict[date, set[int]], dict[int, str]]:
+    fin_exclusivo = fecha_fin + timedelta(days=1)
+    calendario = {fecha_inicio + timedelta(days=n): set() for n in range((fin_exclusivo - fecha_inicio).days)}
+    tipo_de = {}
+    historial = repository.historial_habitaciones_hasta(db, fecha_fin)
+    for habitacion_id, estados in groupby(historial, key=lambda fila: fila[0].habitacion_id):
+        eventos = [(estado.desde or fecha_inicio, estado.estado) for estado, _ in estados]
+        for (desde, estado), (hasta, _) in pairwise([*eventos, (fin_exclusivo, None)]):
+            if estado != HABILITADA:
+                continue
+            primer_dia = max(desde, fecha_inicio)
+            for n in range((hasta - primer_dia).days):
+                calendario[primer_dia + timedelta(days=n)].add(habitacion_id)
+    for estado, tipo in historial:
+        tipo_de[estado.habitacion_id] = tipo
+    return calendario, tipo_de
 
 
 def reporte_ocupacion(db: Session, fecha_inicio: date, fecha_fin: date, detalle: str) -> ReporteOcupacion:
@@ -91,25 +116,26 @@ def reporte_ocupacion(db: Session, fecha_inicio: date, fecha_fin: date, detalle:
     de cada día y las ocupadas provienen de estadías en curso o finalizadas.
     """
     validar_rango(fecha_inicio, fecha_fin)
-    dias = [fecha_inicio + timedelta(days=n) for n in range((fecha_fin - fecha_inicio).days + 1)]
-    if len(dias) > MAXIMO_DIAS_OCUPACION:
+    if (fecha_fin - fecha_inicio).days + 1 > MAXIMO_DIAS_OCUPACION or fecha_fin == date.max:
         raise DatosInvalidos(f"El período no puede superar {MAXIMO_DIAS_OCUPACION} días.")
-    habitaciones = habitaciones_repository.listar_habitaciones_habilitadas(db)
-    if not habitaciones:
+    calendario, tipo_de = habitaciones_por_noche(db, fecha_inicio, fecha_fin)
+    total_disponibles = sum(len(ids) for ids in calendario.values())
+    if not total_disponibles:
         raise Conflicto("Configuración incompleta: registra y habilita habitaciones antes de generar este reporte.")
 
-    tipo_de = {habitacion.id: habitacion.tipo for habitacion in habitaciones}
-    ocupadas_por_dia: Counter[date] = Counter()
+    ids_disponibles = set().union(*calendario.values())
+    ocupadas_por_dia: dict[date, set[int]] = defaultdict(set)
     ocupadas_por_tipo: Counter[str] = Counter()
-    for reserva in repository.estadias_que_tocan(db, fecha_inicio, fecha_fin, list(tipo_de)):
-        primera = max(reserva.fecha_entrada, fecha_inicio)
-        ultima = min(reserva.fecha_salida - timedelta(days=1), fecha_fin)
+    for reserva in repository.estadias_que_tocan(db, fecha_inicio, fecha_fin, ids_disponibles):
+        primera = max(reserva.fecha_check_in or reserva.fecha_entrada, fecha_inicio)
+        salida = reserva.fecha_check_out or reserva.fecha_salida
+        ultima = min(salida - timedelta(days=1), fecha_fin)
         for n in range((ultima - primera).days + 1):
-            ocupadas_por_dia[primera + timedelta(days=n)] += 1
-            ocupadas_por_tipo[tipo_de[reserva.habitacion_id]] += 1
+            dia = primera + timedelta(days=n)
+            if reserva.habitacion_id in calendario[dia]:
+                ocupadas_por_dia[dia].add(reserva.habitacion_id)
 
-    total_disponibles = len(habitaciones) * len(dias)
-    total_ocupadas = sum(ocupadas_por_dia.values())
+    total_ocupadas = sum(len(ids) for ids in ocupadas_por_dia.values())
     reporte = ReporteOcupacion(
         fecha_inicio=fecha_inicio, fecha_fin=fecha_fin, detalle=detalle,
         noches_disponibles=total_disponibles, noches_ocupadas=total_ocupadas,
@@ -118,18 +144,20 @@ def reporte_ocupacion(db: Session, fecha_inicio: date, fecha_fin: date, detalle:
     if detalle == "diario":
         reporte.detalle_diario = [
             OcupacionDia(
-                fecha=dia, noches_disponibles=len(habitaciones), noches_ocupadas=ocupadas_por_dia[dia],
-                porcentaje=porcentaje(ocupadas_por_dia[dia], len(habitaciones)),
+                fecha=dia, noches_disponibles=len(ids), noches_ocupadas=len(ocupadas_por_dia[dia]),
+                porcentaje=porcentaje(len(ocupadas_por_dia[dia]), len(ids)),
             )
-            for dia in dias
+            for dia, ids in calendario.items()
         ]
     else:
-        habitaciones_por_tipo = Counter(tipo_de.values())
+        habitaciones_por_tipo = Counter(tipo_de[id_] for id_ in ids_disponibles)
+        noches_por_tipo = Counter(tipo_de[id_] for ids in calendario.values() for id_ in ids)
+        ocupadas_por_tipo.update(tipo_de[id_] for ids in ocupadas_por_dia.values() for id_ in ids)
         reporte.detalle_por_tipo = [
             OcupacionTipo(
-                tipo=tipo, habitaciones=cantidad, noches_disponibles=cantidad * len(dias),
+                tipo=tipo, habitaciones=cantidad, noches_disponibles=noches_por_tipo[tipo],
                 noches_ocupadas=ocupadas_por_tipo[tipo],
-                porcentaje=porcentaje(ocupadas_por_tipo[tipo], cantidad * len(dias)),
+                porcentaje=porcentaje(ocupadas_por_tipo[tipo], noches_por_tipo[tipo]),
             )
             for tipo, cantidad in sorted(habitaciones_por_tipo.items())
         ]

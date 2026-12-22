@@ -134,6 +134,7 @@ def registrar_check_in(db: Session, reserva_id: int) -> Reserva:
         raise Conflicto("Para registrar el check-in la reserva debe tener al menos un huésped vinculado.")
 
     reserva.estado = EN_CURSO
+    reserva.fecha_check_in = habitaciones_service.fecha_actual_hotel(db)
     db.commit()
     return reserva
 
@@ -146,5 +147,6 @@ def registrar_check_out(db: Session, reserva_id: int) -> Reserva:
         raise Conflicto("Solo se puede registrar el check-out de una reserva en curso.")
 
     reserva.estado = FINALIZADA
+    reserva.fecha_check_out = habitaciones_service.fecha_actual_hotel(db)
     db.commit()
     return reserva

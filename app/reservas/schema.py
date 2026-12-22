@@ -40,6 +40,8 @@ class ReservaPublica(BaseModel):
     estado: EstadoReserva
     usuario_registro_id: int
     fecha_registro: datetime
+    fecha_check_in: date | None = None
+    fecha_check_out: date | None = None
     motivo_cancelacion: str | None = None
     usuario_cancelacion_id: int | None = None
     fecha_cancelacion: datetime | None = None

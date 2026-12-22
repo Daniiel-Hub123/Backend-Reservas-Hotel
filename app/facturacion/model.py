@@ -1,10 +1,11 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String, UniqueConstraint, Index, text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Numeric, String, UniqueConstraint, Index, text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.reservas.model import Reserva
 
 
 class Factura(Base):
@@ -24,13 +25,54 @@ class Factura(Base):
     impuesto: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     total: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     saldo: Mapped[Decimal] = mapped_column(Numeric(12, 2))
-    moneda: Mapped[str] = mapped_column(String(3))
+    moneda: Mapped[str] = mapped_column(String(3), ForeignKey("moneda.codigo"))
     estado: Mapped[str] = mapped_column(String(10), default="emitida")
     usuario_emision_id: Mapped[int] = mapped_column(ForeignKey("usuario.id"))
     fecha_emision: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     motivo_anulacion: Mapped[str | None] = mapped_column(String(250))
     usuario_anulacion_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
     fecha_anulacion: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reserva: Mapped[Reserva] = relationship(lazy="selectin")
+    lineas: Mapped[list["LineaFactura"]] = relationship(lazy="selectin", order_by="LineaFactura.id")
+
+    @property
+    def cliente_titular_id(self) -> int:
+        return self.reserva.cliente_titular_id
+
+    @property
+    def habitacion_id(self) -> int:
+        return self.reserva.habitacion_id
+
+    @property
+    def estado_pago(self) -> str:
+        if self.saldo == 0:
+            return "pagada"
+        if self.saldo < self.total:
+            return "parcial"
+        return "pendiente"
+
+
+class LineaFactura(Base):
+    __tablename__ = "linea_factura"
+    __table_args__ = (
+        CheckConstraint("cantidad > 0 AND precio_unitario >= 0", name="ck_linea_factura_importes"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    factura_id: Mapped[int] = mapped_column(ForeignKey("factura.id"), index=True)
+    concepto: Mapped[str] = mapped_column(String(250))
+    cantidad: Mapped[int]
+    precio_unitario: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+
+    @property
+    def subtotal(self) -> Decimal:
+        return self.cantidad * self.precio_unitario
+
+
+class NumeracionFactura(Base):
+    __tablename__ = "numeracion_factura"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_numeracion_factura_unica"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ultimo: Mapped[int] = mapped_column(BigInteger)
 
 
 class Pago(Base):

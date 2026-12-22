@@ -63,6 +63,12 @@ Pagos usa estas funciones de `app/movimientos/service.py` con la **misma sesión
 
 Los gastos se registran con `POST /movimientos/gastos` y se corrigen con `POST /movimientos/{id}/reverso`. Los ingresos solo se reversan al anular el pago. Los reportes son consultas de solo lectura sobre `movimiento`, reservas, huéspedes y habitaciones.
 
+## Cierre de integración
+
+En `0009`, cada factura guarda las líneas emitidas. El cálculo previo recibe las líneas adicionales y toma la tarifa y las noches de la reserva. En la emisión, la fila de numeración se bloquea y su avance se guarda en la misma transacción que la factura. El estado de pago se obtiene del total y del saldo.
+
+Las fechas reales de entrada y salida complementan las programadas. El reporte de ocupación cruza cada noche con el historial del estado operativo. Para los datos previos a `0009` se usa la fecha programada si falta la real y el estado operativo al migrar como punto de partida.
+
 ## Fuentes del proyecto
 
 | Documento | Apartados de consulta |

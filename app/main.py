@@ -23,9 +23,11 @@ from app.sistema.repository import DatabaseRepository
 from app.sistema.service import HealthService
 
 
-def mensaje_validacion(tipo: str, campo: object, contexto: dict) -> str:
+def mensaje_validacion(tipo: str, campo: object, contexto: dict, ruta: str = "") -> str:
     if campo == "motivo" and tipo in ("missing", "string_too_short"):
-        return "Indica el motivo de la cancelación."
+        if ruta.endswith("/cancelar"):
+            return "Indica el motivo de la cancelación."
+        return "Indica un motivo."
     if tipo == "missing":
         return "Completa este campo."
     if tipo == "string_too_short" or (tipo == "too_short" and campo == "contrasena"):
@@ -38,16 +40,20 @@ def mensaje_validacion(tipo: str, campo: object, contexto: dict) -> str:
         return "Escribe un porcentaje entre 0 y 100 con hasta dos decimales."
     if tipo == "literal_error" and campo == "clasificacion":
         return "Elige activo, pasivo, patrimonio, ingreso o gasto."
+    if tipo == "literal_error" and campo == "forma_pago":
+        return "Elige efectivo, tarjeta o transferencia."
     if tipo == "literal_error" and campo == "estado_operativo":
         return "Elige habilitada, mantenimiento o fuera_de_servicio."
     if tipo == "literal_error" and campo == "estado":
         return "Elige confirmada, en_curso, finalizada o cancelada."
-    if campo in ("capacidad_maxima", "capacidad_minima", "cliente_titular_id", "habitacion_id"):
+    if campo in ("capacidad_maxima", "capacidad_minima", "cliente_titular_id", "habitacion_id", "cantidad"):
         return "Escribe un número entero mayor que 0."
     if campo in ("fecha_entrada", "fecha_salida", "fecha_desde", "fecha_hasta", "fecha_inicio", "fecha_fin", "fecha"):
         return "Usa una fecha válida en formato AAAA-MM-DD."
     if campo == "importe":
         return "Escribe un importe mayor que 0.00 con hasta dos decimales."
+    if campo == "precio_unitario":
+        return "Escribe un precio mayor o igual a 0.00 con hasta dos decimales."
     if tipo == "literal_error" and campo == "tipo":
         return "Elige ingreso, gasto o reverso."
     if tipo == "literal_error" and campo == "detalle":
@@ -58,6 +64,7 @@ def mensaje_validacion(tipo: str, campo: object, contexto: dict) -> str:
         return "Escribe una tarifa mayor que 0.00 con hasta dos decimales."
     return {
         "bool_parsing": "Usa true o false.",
+        "extra_forbidden": "Quita este campo de la solicitud.",
         "string_type": "Escribe un texto.",
         "texto_con_nulo": "Quita los caracteres nulos del texto.",
         "texto_vacio": "Escribe un texto que no esté vacío.",
@@ -114,13 +121,16 @@ def create_app(database_url: str | None = None) -> FastAPI:
         return JSONResponse(status_code=422, content={"detail": str(error)})
 
     @api.exception_handler(RequestValidationError)
-    async def solicitud_invalida(_: Request, error: RequestValidationError) -> JSONResponse:
+    async def solicitud_invalida(solicitud: Request, error: RequestValidationError) -> JSONResponse:
         # El input original puede contener una contraseña.
         detalles = [
             {
                 "loc": dato["loc"],
                 "type": dato["type"],
-                "msg": mensaje_validacion(dato["type"], dato["loc"][-1] if dato["loc"] else None, dato.get("ctx", {})),
+                "msg": mensaje_validacion(
+                    dato["type"], dato["loc"][-1] if dato["loc"] else None,
+                    dato.get("ctx", {}), solicitud.url.path,
+                ),
             }
             for dato in error.errors()
         ]

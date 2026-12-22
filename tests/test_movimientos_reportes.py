@@ -120,9 +120,10 @@ class MovimientosReportesTest(unittest.IsolatedAsyncioTestCase):
 
     async def crear_habitacion(self, numero: str, tipo: str = "Doble", tarifa: str = "55.00",
                                estado: str = "habilitada") -> int:
-        respuesta = await self.client.post(f"{API}/habitaciones", json={
-            "numero": numero, "tipo": tipo, "capacidad_maxima": 2, "tarifa_noche": tarifa, "estado_operativo": estado,
-        }, headers=self.admin)
+        with patch("app.habitaciones.service.fecha_actual_en_zona", return_value=HOY_PRUEBAS):
+            respuesta = await self.client.post(f"{API}/habitaciones", json={
+                "numero": numero, "tipo": tipo, "capacidad_maxima": 2, "tarifa_noche": tarifa, "estado_operativo": estado,
+            }, headers=self.admin)
         self.assertEqual(respuesta.status_code, 201, respuesta.text)
         return respuesta.json()["id"]
 
@@ -144,7 +145,8 @@ class MovimientosReportesTest(unittest.IsolatedAsyncioTestCase):
 
     async def estadia_en_curso(self, habitacion_id: int, entrada: str, salida: str, huesped: str) -> dict:
         reserva = await self.crear_reserva(habitacion_id, entrada, salida, huesped)
-        respuesta = await self.client.post(f"{API}/reservas/{reserva['id']}/check-in", headers=self.recepcion)
+        with patch("app.habitaciones.service.fecha_actual_en_zona", return_value=date.fromisoformat(entrada)):
+            respuesta = await self.client.post(f"{API}/reservas/{reserva['id']}/check-in", headers=self.recepcion)
         self.assertEqual(respuesta.status_code, 200, respuesta.text)
         return reserva
 
@@ -235,7 +237,7 @@ class MovimientosReportesTest(unittest.IsolatedAsyncioTestCase):
         pago = (await self.pagar(factura["id"])).json()
         anulacion = await self.client.post(
             f"{API}/facturas/{factura['id']}/pagos/{pago['id']}/anular",
-            json={"motivo": "Cobro duplicado"}, headers=self.contador,
+            json={"motivo": "Cobro duplicado"}, headers=self.admin,
         )
         self.assertEqual(anulacion.status_code, 200, anulacion.text)
 
@@ -267,7 +269,7 @@ class MovimientosReportesTest(unittest.IsolatedAsyncioTestCase):
         }, headers=self.admin)
         anulacion = await self.client.post(
             f"{API}/facturas/{factura['id']}/pagos/{pago['id']}/anular",
-            json={"motivo": "Error de cobro"}, headers=self.contador,
+            json={"motivo": "Error de cobro"}, headers=self.admin,
         )
         self.assertEqual(anulacion.status_code, 200, anulacion.text)
         self.assertEqual((await self.movimientos(tipo="reverso"))[0]["cuenta_id"], self.cuenta_ingreso)
@@ -345,6 +347,7 @@ class MovimientosReportesTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.get(f"{API}/movimientos")).status_code, 401)
         self.assertEqual((await self.client.get(f"{API}/movimientos", headers=self.recepcion)).status_code, 403)
         self.assertEqual((await self.registrar_gasto_como(self.recepcion)).status_code, 403)
+        self.assertEqual((await self.registrar_gasto_como(self.admin)).status_code, 403)
         self.assertEqual((await self.client.post(f"{API}/movimientos/{gasto['id']}/reverso", json={"motivo": "x"},
                                                  headers=self.recepcion)).status_code, 403)
         sin_motivo = await self.client.post(f"{API}/movimientos/{gasto['id']}/reverso", json={}, headers=self.contador)
@@ -491,6 +494,80 @@ class MovimientosReportesTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await self.client.get(f"{API}/reportes/ocupacion", params=consulta,
                                                     headers=perfil)).status_code, 403)
         self.assertEqual((await self.client.get(f"{API}/reportes/ocupacion", params=consulta)).status_code, 401)
+
+    async def test_integracion_factura_con_lineas_y_estados_de_pago(self) -> None:
+        habitacion = await self.crear_habitacion("101", tarifa="50.00")
+        reserva = await self.crear_reserva(habitacion, "2026-12-10", "2026-12-12", "Huésped de prueba")
+        base = f"{API}/reservas/{reserva['id']}"
+        datos = {"lineas_adicionales": [{"concepto": "Desayuno", "cantidad": 1, "precio_unitario": "10.00"}]}
+        calculo = await self.client.post(f"{base}/factura/calcular", json=datos, headers=self.recepcion)
+        self.assertEqual(calculo.status_code, 200, calculo.text)
+        self.assertEqual(calculo.json()["total"], "126.50")
+        self.assertEqual((await self.client.get(f"{API}/facturas", headers=self.contador)).json(), [])
+        invalida = await self.client.post(f"{base}/factura", json={
+            "lineas_adicionales": [{"concepto": "Desayuno", "cantidad": 0, "precio_unitario": "10.00"}],
+        }, headers=self.recepcion)
+        self.assertEqual(invalida.status_code, 422)
+        self.assertEqual(invalida.json()["detail"][0]["loc"], ["body", "lineas_adicionales", 0, "cantidad"])
+        self.assertIn("mayor que 0", invalida.json()["detail"][0]["msg"])
+        for fecha, accion in ((date(2026, 12, 10), "check-in"), (date(2026, 12, 12), "check-out")):
+            with patch("app.habitaciones.service.fecha_actual_en_zona", return_value=fecha):
+                paso = await self.client.post(f"{base}/{accion}", headers=self.recepcion)
+            self.assertEqual(paso.status_code, 200, paso.text)
+        factura = await self.client.post(f"{base}/factura", json=datos, headers=self.recepcion)
+        self.assertEqual(factura.status_code, 201, factura.text)
+        cuerpo = factura.json()
+        self.assertEqual((cuerpo["subtotal"], cuerpo["impuesto"], cuerpo["estado_pago"]), ("110.00", "16.50", "pendiente"))
+        self.assertEqual([linea["subtotal"] for linea in cuerpo["lineas"]], ["100.00", "10.00"])
+        self.assertEqual(cuerpo["numero"], "FAC-000001")
+        self.assertEqual((await self.client.post(f"{base}/factura", headers=self.recepcion)).status_code, 409)
+        id_factura = cuerpo["id"]
+        importe_cero = await self.pagar(id_factura, "0.00")
+        self.assertEqual(importe_cero.status_code, 422)
+        self.assertIn("126.50", importe_cero.json()["detail"])
+        for importe, referencia, saldo, estado in (
+            ("50.00", "TX-01", "76.50", "parcial"), ("76.50", "TX-02", "0.00", "pagada"),
+        ):
+            pago = await self.pagar(id_factura, importe, referencia)
+            self.assertEqual(pago.status_code, 201, pago.text)
+            listado = await self.client.get(f"{API}/facturas", headers=self.contador)
+            self.assertEqual((listado.json()[0]["saldo"], listado.json()[0]["estado_pago"]), (saldo, estado))
+
+        ruta = f"{API}/facturas/{id_factura}/pagos/{pago.json()['id']}/anular"
+        motivo = {"motivo": "Corrección del pago"}
+        self.assertEqual((await self.client.post(ruta, json=motivo, headers=self.contador)).status_code, 403)
+        self.assertEqual((await self.client.post(ruta, json=motivo, headers=self.admin)).status_code, 200)
+        listado = await self.client.get(f"{API}/facturas", headers=self.recepcion)
+        self.assertEqual((listado.json()[0]["saldo"], listado.json()[0]["estado_pago"]), ("76.50", "parcial"))
+        historial = await self.client.get(f"{API}/clientes/1/historial", headers=self.recepcion)
+        fila = historial.json()["reservas"][0]
+        self.assertEqual((fila["habitacion"], fila["estado_facturacion"], fila["fecha_check_out"]),
+                         ("101", "emitida", "2026-12-12"))
+        libro = (await self.libro(hoy_hotel(), hoy_hotel())).json()
+        self.assertEqual((libro["total_debe"], libro["total_haber"], libro["resultado_neto"]),
+                         ("76.50", "126.50", "50.00"))
+
+    async def test_pagos_simultaneos_con_la_misma_referencia(self) -> None:
+        primera = await self.factura_de_126_50()
+        habitacion = await self.crear_habitacion("102")
+        reserva = await self.crear_reserva(habitacion, "2026-12-10", "2026-12-12")
+        segunda = await self.client.post(f"{API}/reservas/{reserva['id']}/factura", headers=self.recepcion)
+        self.assertEqual(segunda.status_code, 201, segunda.text)
+        respuestas = await asyncio.gather(self.pagar(primera["id"]), self.pagar(segunda.json()["id"]))
+        self.assertEqual(sorted(respuesta.status_code for respuesta in respuestas), [201, 409])
+        self.assertEqual(len(await self.movimientos(tipo="ingreso")), 1)
+
+    async def test_ocupacion_aplica_los_cambios_de_estado_por_noche(self) -> None:
+        habitacion = await self.crear_habitacion("101")
+        await self.crear_habitacion("102")
+        with patch("app.habitaciones.service.fecha_actual_en_zona", return_value=date(2026, 12, 11)):
+            cambio = await self.client.patch(f"{API}/habitaciones/{habitacion}/estado",
+                                             json={"estado_operativo": "mantenimiento"}, headers=self.admin)
+        self.assertEqual(cambio.status_code, 200, cambio.text)
+        consulta = {"fecha_inicio": "2026-12-10", "fecha_fin": "2026-12-12"}
+        respuesta = await self.client.get(f"{API}/reportes/ocupacion", params=consulta, headers=self.admin)
+        self.assertEqual(respuesta.status_code, 200, respuesta.text)
+        self.assertEqual([fila["noches_disponibles"] for fila in respuesta.json()["detalle_diario"]], [2, 1, 1])
 
 
 if __name__ == "__main__":

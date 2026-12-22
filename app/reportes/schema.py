@@ -36,6 +36,8 @@ class LineaHuesped(BaseModel):
     reserva_codigo: str
     fecha_entrada: date
     fecha_salida: date
+    fecha_check_in: date | None
+    fecha_check_out: date | None
 
 
 class RegistroHuespedes(BaseModel):

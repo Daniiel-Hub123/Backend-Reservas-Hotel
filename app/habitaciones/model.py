@@ -1,6 +1,7 @@
+from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Numeric, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -32,3 +33,12 @@ class Habitacion(Base):
 
     def es_reservable(self) -> bool:
         return self.estado_operativo == HABILITADA
+
+
+class EstadoHabitacionHistorico(Base):
+    __tablename__ = "estado_habitacion_historial"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    habitacion_id: Mapped[int] = mapped_column(ForeignKey("habitacion.id"), index=True)
+    desde: Mapped[date | None] = mapped_column(Date)
+    estado: Mapped[str] = mapped_column(String(20))

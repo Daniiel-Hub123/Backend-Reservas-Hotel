@@ -5,8 +5,10 @@ from sqlalchemy.orm import Session
 
 from app.clientes.model import Cliente
 from app.clientes.repository import ClienteRepository
-from app.clientes.schema import ClienteCreate, ClienteUpdate, HistorialCliente
+from app.clientes.schema import ClienteCreate, ClienteUpdate, HistorialCliente, ReservaEnHistorial
 from app.configuracion.service import Conflicto, RecursoInexistente
+from app.facturacion.repository import estados_por_reserva
+from app.habitaciones.repository import numeros_por_habitacion
 from app.habitaciones.service import DatosInvalidos
 from app.reservas.schema import ReservaPublica
 from app.reservas.service import listar_reservas
@@ -68,7 +70,16 @@ class ClienteService:
             self.db, cliente_titular_id=cliente_id, estado=estado,
             fecha_desde=fecha_desde, fecha_hasta=fecha_hasta,
         )
+        estados = estados_por_reserva(self.db, [reserva.id for reserva in reservas])
+        habitaciones = numeros_por_habitacion(self.db, {reserva.habitacion_id for reserva in reservas})
         return HistorialCliente(
-            reservas=[ReservaPublica.model_validate(reserva) for reserva in reservas],
+            reservas=[
+                ReservaEnHistorial(
+                    **ReservaPublica.model_validate(reserva).model_dump(),
+                    habitacion=habitaciones[reserva.habitacion_id],
+                    estado_facturacion=estados.get(reserva.id, "sin_facturar"),
+                )
+                for reserva in reservas
+            ],
             mensaje=None if reservas else "El cliente no registra historial de reservas para esta consulta.",
         )
