@@ -15,6 +15,7 @@ API interna para un hotel con FastAPI y PostgreSQL. Incluye acceso y configuraci
 - [Verificación final de BE-11](docs/avances/daniel-barros-integracion-final.md)
 - [Guía de entrega común](docs/entrega.md)
 - [T02.04 · Guía de pruebas unitarias y cobertura](docs/Guia_Pruebas_Unitarias.md)
+- [T02.04 · Informe de pruebas unitarias y cobertura (PDF)](docs/referencias/T02_04_Grupo7_BarrosDaniel.pdf)
 
 ## Arranque en Windows
 
@@ -217,6 +218,8 @@ Las pruebas unitarias aisladas en `tests/unit/` utilizan `unittest` y `unittest.
 ```
 
 Sin `HOTEL_TEST_DATABASE_URL`, las 35 pruebas de integración contra PostgreSQL se omiten (`skipped`) y se ejecutan todas las pruebas unitarias e independientes de base de datos. El reporte visual de `Coverage.py` se genera en `htmlcov\index.html`.
+
+**Resultado verificado de cierre T02.04 (sin PostgreSQL, 5 integrantes en `main`):** `99` pruebas descubiertas (`64` aprobadas, `0` fallos, `35` de integración omitidas), **161/199 métodos cubiertos (`80,90 %`)** y **`92,42 %`** en `Coverage.py` (`1626/1745` sentencias, `288/326` ramas). Ver el [informe completo T02.04 (PDF)](docs/referencias/T02_04_Grupo7_BarrosDaniel.pdf).
 
 ### Pruebas de integración · PostgreSQL
 
