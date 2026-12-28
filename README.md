@@ -1,6 +1,6 @@
 # Backend de reservas de hotel
 
-Tarea T02.03 · Ingeniería de Software · Grupo 7
+Tareas T02.03 y T02.04 · Ingeniería de Software · Grupo 7
 
 API interna para un hotel con FastAPI y PostgreSQL. Incluye acceso y configuración, habitaciones y reservas, clientes y huéspedes, facturación y pagos, movimientos y reportes. El cierre de BE-11 documenta la integración y sus resultados.
 
@@ -14,6 +14,7 @@ API interna para un hotel con FastAPI y PostgreSQL. Incluye acceso y configuraci
 - [Avances, pruebas y registros de IA](docs/avances/)
 - [Verificación final de BE-11](docs/avances/daniel-barros-integracion-final.md)
 - [Guía de entrega común](docs/entrega.md)
+- [T02.04 · Guía de pruebas unitarias y cobertura](docs/Guia_Pruebas_Unitarias.md)
 
 ## Arranque en Windows
 
@@ -201,6 +202,23 @@ Sustituye `fecha` por la fecha del hotel y `cuenta_id` por el ID de la cuenta de
 - `GET /api/v1/reportes/ocupacion` con `fecha_inicio`, `fecha_fin` y `detalle` igual a `diario` o `tipo`. Disponible para administrador. [Pruebas de BE-09 y BE-10](docs/avances/matias-sinchi.md)
 
 ## Pruebas automatizadas
+
+### Pruebas unitarias y cobertura · T02.04 (sin PostgreSQL)
+
+Las pruebas unitarias aisladas en `tests/unit/` utilizan `unittest` y `unittest.mock`, por lo que se ejecutan sin requerir PostgreSQL. La cobertura se mide con `Coverage.py` y se verifica el umbral mínimo del **60 % en métodos** mediante `scripts/cobertura_metodos.py`. Consulta la [guía del equipo para T02.04](docs/Guia_Pruebas_Unitarias.md).
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m coverage run -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m coverage report
+.\.venv\Scripts\python.exe -m coverage html
+.\.venv\Scripts\python.exe -m coverage json -o coverage.json
+.\.venv\Scripts\python.exe scripts\cobertura_metodos.py --json coverage.json --minimo 60
+```
+
+Sin `HOTEL_TEST_DATABASE_URL`, las 35 pruebas de integración contra PostgreSQL se omiten (`skipped`) y se ejecutan todas las pruebas unitarias e independientes de base de datos. El reporte visual de `Coverage.py` se genera en `htmlcov\index.html`.
+
+### Pruebas de integración · PostgreSQL
 
 Con `DATABASE_URL` definida para tu **base local de pruebas**, ejecuta estos comandos en PowerShell. El usuario de PostgreSQL debe tener permiso para crear esquemas. Las pruebas de integración crean y retiran sus propios esquemas.
 
