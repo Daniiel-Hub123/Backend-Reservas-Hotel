@@ -11,8 +11,8 @@ API interna para un hotel con FastAPI y PostgreSQL. Incluye acceso y configuraci
 - [T02.03 · Consigna y plantilla de la tarea (Word)](docs/referencias/T02_03_GrupoXX_Apellido1Nombre1.docx)
 - [Plan de trabajo por integrante](docs/plan.md)
 - [Acuerdos de diseño e integración](docs/diseno.md)
-- [Avances, pruebas y registros de IA](docs/avances/)
-- [Verificación final de BE-11](docs/avances/daniel-barros-integracion-final.md)
+- [Avances del backend, pruebas y registros de IA](docs/avances_backend/)
+- [Verificación final de BE-11](docs/avances_backend/daniel-barros-integracion-final.md)
 - [Guía de entrega común](docs/entrega.md)
 - [T02.04 · Guía de pruebas unitarias y cobertura](docs/Guia_Pruebas_Unitarias.md)
 - [T02.04 · Informe de pruebas unitarias y cobertura (PDF)](docs/referencias/T02_04_Grupo7_BarrosDaniel.pdf)
@@ -90,7 +90,7 @@ La contraseña que usaste en el paso 3 conecta FastAPI a PostgreSQL. La que eleg
 4. **Contabilidad.** Consulta `GET /api/v1/movimientos?tipo=ingreso` y el libro diario de la fecha del cobro. Debe aparecer un solo ingreso de 50,00. Consulta el registro de huéspedes con el token de recepción o administrador y el reporte de ocupación con el de administrador.
 5. **Administrador.** Anula el pago con un motivo. El saldo vuelve a 126,50. Contabilidad puede consultar el ingreso original y su reverso. Si el período solo contiene estas dos operaciones, el libro diario queda con neto de 0,00.
 
-Los IDs de los ejemplos se reemplazan por los que devuelve tu base. Consulta los [resultados y casos de rechazo de BE-11](docs/avances/daniel-barros-integracion-final.md).
+Los IDs de los ejemplos se reemplazan por los que devuelve tu base. Consulta los [resultados y casos de rechazo de BE-11](docs/avances_backend/daniel-barros-integracion-final.md).
 
 ## Datos de ejemplo para Swagger
 
@@ -141,7 +141,7 @@ Ejecuta `PUT /api/v1/parametros-hotel` reemplazando `1` por el `id` de la cuenta
 }
 ```
 
-Consulta `GET /api/v1/parametros-hotel`. Si reenvías el `PUT` con la hora `25:00`, debe responder `422` y conservar los valores guardados. [Resultados de las pruebas de BE-01 y BE-02](docs/avances/daniel-barros.md)
+Consulta `GET /api/v1/parametros-hotel`. Si reenvías el `PUT` con la hora `25:00`, debe responder `422` y conservar los valores guardados. [Resultados de las pruebas de BE-01 y BE-02](docs/avances_backend/daniel-barros.md)
 
 ### Habitaciones, clientes y estadías
 
@@ -200,7 +200,7 @@ Sustituye `fecha` por la fecha del hotel y `cuenta_id` por el ID de la cuenta de
 
 - `GET /api/v1/reportes/libro-diario` con `fecha_inicio` y `fecha_fin`. Contabilidad o administrador pueden consultar debe, haber, totales y resultado neto.
 - `GET /api/v1/reportes/huespedes` con filtro opcional `numero_habitacion`. Recepción o administrador pueden consultar huéspedes de estadías en curso o finalizadas.
-- `GET /api/v1/reportes/ocupacion` con `fecha_inicio`, `fecha_fin` y `detalle` igual a `diario` o `tipo`. Disponible para administrador. [Pruebas de BE-09 y BE-10](docs/avances/matias-sinchi.md)
+- `GET /api/v1/reportes/ocupacion` con `fecha_inicio`, `fecha_fin` y `detalle` igual a `diario` o `tipo`. Disponible para administrador. [Pruebas de BE-09 y BE-10](docs/avances_backend/matias-sinchi.md)
 
 ## Pruebas automatizadas
 
@@ -250,7 +250,7 @@ Para verificar la recuperación, crea una base vacía llamada `reservas_recupera
 .\.venv\Scripts\python.exe .\scripts\respaldo.py restaurar 'C:\Respaldos\ReservasHotel\hotel-fecha-UTC.dump' reservas_recuperacion
 ```
 
-Después conecta la API a `reservas_recuperacion` y verifica una reserva, su factura y el libro diario. Consulta el [registro de pruebas y cierre de BE-11](docs/avances/daniel-barros-integracion-final.md).
+Después conecta la API a `reservas_recuperacion` y verifica una reserva, su factura y el libro diario. Consulta el [registro de pruebas y cierre de BE-11](docs/avances_backend/daniel-barros-integracion-final.md).
 
 ## Arranque en macOS o Linux
 

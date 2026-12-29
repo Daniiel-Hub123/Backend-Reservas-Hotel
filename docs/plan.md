@@ -29,13 +29,13 @@ Los bloques indican dependencias. El equipo puede trabajar en paralelo una vez a
 
 ## Seguimiento en Git
 
-- **Registro por integrante.** Consulta la implementación de BE-01 y BE-02, sus pruebas y el registro de IA en el [avance de Daniel](avances/daniel-barros.md). Los contratos usados por los módulos están en los [acuerdos de diseño](diseno.md).
+- **Registro por integrante.** Consulta la implementación de BE-01 y BE-02, sus pruebas y el registro de IA en el [avance de Daniel](avances_backend/daniel-barros.md). Los contratos usados por los módulos están en los [acuerdos de diseño](diseno.md).
 - **Integración hasta BE-06.** Habitaciones y Reservas se incorporaron mediante los PR #1 y #2 de Xavier. Los commits `b0fc5a4` y `7d0ac5e` conservan la implementación y el registro de Angélica. Reservas consulta al titular y a los huéspedes vinculados.
-- **Integración de BE-07 y BE-08.** El commit `e41f3e7` incorpora [Facturas y Pagos](avances/jose-ayala.md). El cierre de BE-11 verifica el estado de facturación del historial y el bloqueo de la cancelación con factura vigente.
-- **Integración de BE-09 y BE-10.** Movimientos sustituye a `movimiento_pago` mediante la migración `0008` y Pagos lo usa en la transacción del cobro. Reportes consulta movimientos, estadías, huéspedes y habitaciones. Consulta el [avance de Matías](avances/matias-sinchi.md).
+- **Integración de BE-07 y BE-08.** El commit `e41f3e7` incorpora [Facturas y Pagos](avances_backend/jose-ayala.md). El cierre de BE-11 verifica el estado de facturación del historial y el bloqueo de la cancelación con factura vigente.
+- **Integración de BE-09 y BE-10.** Movimientos sustituye a `movimiento_pago` mediante la migración `0008` y Pagos lo usa en la transacción del cobro. Reportes consulta movimientos, estadías, huéspedes y habitaciones. Consulta el [avance de Matías](avances_backend/matias-sinchi.md).
 - **Ramas y cambios.** Vincular cada rama y contribución con su ID, por ejemplo `feature/be-08-pagos`. Al integrar, incluir el requisito, un caso permitido, un rechazo relevante, las migraciones y las rutas OpenAPI afectadas.
 - **Revisión.** Para cambios entre módulos, pedir revisión al responsable del módulo relacionado. En el repositorio compartido, conservar el enlace a la tarea y a la contribución de cada integrante.
-- **Cierre de BE-11.** Los ajustes de integración, las pruebas de carga y el simulacro de recuperación se documentan en el [avance final de Daniel](avances/daniel-barros-integracion-final.md).
+- **Cierre de BE-11.** Los ajustes de integración, las pruebas de carga y el simulacro de recuperación se documentan en el [avance final de Daniel](avances_backend/daniel-barros-integracion-final.md).
 
 ## Verificación para la entrega
 
@@ -46,7 +46,7 @@ Los bloques indican dependencias. El equipo puede trabajar en paralelo una vez a
 | BE-05 y BE-06 | La API rechazó documentos repetidos y excesos de capacidad. El historial muestra la habitación, el estado de la reserva y su facturación. |
 | BE-07 y BE-08 | Se verificaron las líneas y totales, el bloqueo de facturas duplicadas, los pagos parciales y las anulaciones. Dos cobros simultáneos que superaban el saldo juntos produjeron un alta y un rechazo. |
 | BE-09 y BE-10 | El pago generó un ingreso y su anulación, un reverso. Al forzar un fallo de escritura del ingreso, no quedaron ni el pago ni el movimiento y se conservó el saldo. Se verificaron libro diario, huéspedes y ocupación. |
-| BE-11 | El arranque de Windows aplicó `0009` en una base vacía, Swagger respondió y Alembic quedó sin diferencias. El [avance final](avances/daniel-barros-integracion-final.md) reúne las mediciones y la recuperación. El respaldo diario requiere activar la tarea en el equipo de instalación. |
+| BE-11 | El arranque de Windows aplicó `0009` en una base vacía, Swagger respondió y Alembic quedó sin diferencias. El [avance final](avances_backend/daniel-barros-integracion-final.md) reúne las mediciones y la recuperación. El respaldo diario requiere activar la tarea en el equipo de instalación. |
 
 ## Continuación T02.04 · Pruebas unitarias y cobertura (completado)
 

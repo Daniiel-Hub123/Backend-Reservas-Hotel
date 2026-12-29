@@ -15,7 +15,7 @@ Usar el patrón `T02_03_Grupo7_Apellido1Nombre1.pdf` al exportar el informe de c
 
 ## Avances por integrante
 
-Cada integrante guarda un Markdown propio en [la carpeta de avances](avances/). Usa `nombre-apellido.md` y reúne en ese archivo la implementación, las pruebas manuales con el resultado esperado y observado, y el registro de IA.
+Cada integrante guarda un Markdown propio en [la carpeta de avances del backend](avances_backend/). Usa `nombre-apellido.md` y reúne en ese archivo la implementación, las pruebas manuales con el resultado esperado y observado, y el registro de IA.
 
 Para documentar los siguientes usos, cada integrante registra herramienta, tarea, prompt exacto, respuesta usada o enlace al fragmento, revisión crítica y correcciones incorporadas. Si trabajó sin IA, consigna su declaración en el anexo.
 
