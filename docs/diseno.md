@@ -76,3 +76,9 @@ Las fechas reales de entrada y salida complementan las programadas. El reporte d
 | [SRS T02.01 (PDF)](referencias/T02_01_Grupo7.pdf) | Alcance, requisitos por módulo, criterios de aceptación y tabla de cobertura. |
 | [SDD T02.02 (PDF)](referencias/T02_02_Grupo7_BarrosDaniel.pdf) | §§ 4.2–4.4. Consultar las cuatro figuras al resolver una dependencia entre módulos. |
 | [Consigna T02.03 (Word)](referencias/T02_03_GrupoXX_Apellido1Nombre1.docx) | Instrucciones, Figura 1, entregables, rúbrica y anexo de IA. |
+| [Informe T02.04 (PDF)](referencias/T02_04_Grupo7_BarrosDaniel.pdf) | Trazabilidad SRS–SDD–Pruebas unitarias, casos `CU-01` a `CU-52` y reporte `Coverage.py` (`80,90 %` métodos / `92,42 %` global). |
+
+## Verificación unitaria (T02.04) y notas para el Frontend
+
+- **Aislamiento por capas:** la separación en `controller`, `service`, `repository`, `model` y `schema` permitió ejecutar **55 pruebas unitarias aisladas** en `tests/unit/` sin PostgreSQL usando `unittest.mock`, logrando **100 % de cobertura de métodos** en `service` (73/73), `controller` (48/48), `model` (6/6), `schema` (5/5), `main` (9/9) y `database` (3/3), además de 100 % en los repositorios de `habitaciones` y `reservas`.
+- **Integración con el próximo Frontend:** la API expone su contrato completo en `/docs` bajo `/api/v1` con autenticación `Bearer` (caducidad a los 15 minutos) y mensajes de error en español en el campo `detail` (`RNF-03`). Al iniciar el desarrollo del cliente web (React según la SDD T02.02), el único ajuste previo en backend consiste en habilitar `CORSMiddleware` en `app/main.py` para el origen local del frontend.

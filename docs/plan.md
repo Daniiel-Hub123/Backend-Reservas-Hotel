@@ -47,3 +47,18 @@ Los bloques indican dependencias. El equipo puede trabajar en paralelo una vez a
 | BE-07 y BE-08 | Se verificaron las líneas y totales, el bloqueo de facturas duplicadas, los pagos parciales y las anulaciones. Dos cobros simultáneos que superaban el saldo juntos produjeron un alta y un rechazo. |
 | BE-09 y BE-10 | El pago generó un ingreso y su anulación, un reverso. Al forzar un fallo de escritura del ingreso, no quedaron ni el pago ni el movimiento y se conservó el saldo. Se verificaron libro diario, huéspedes y ocupación. |
 | BE-11 | El arranque de Windows aplicó `0009` en una base vacía, Swagger respondió y Alembic quedó sin diferencias. El [avance final](avances/daniel-barros-integracion-final.md) reúne las mediciones y la recuperación. El respaldo diario requiere activar la tarea en el equipo de instalación. |
+
+## Continuación T02.04 · Pruebas unitarias y cobertura (completado)
+
+Sobre el backend integrado de T02.03 se incorporó la suite de pruebas unitarias aisladas en `tests/unit/` (`unittest` + `unittest.mock`), la configuración reproducible de `Coverage.py` (`.coveragerc`) y la auditoría por método (`scripts/cobertura_metodos.py`).
+
+| Integrante | Commit en `main` | Bloque verificado en T02.04 | Requisitos SRS |
+| --- | --- | --- | --- |
+| **Daniel Barros** | `da26da9`, `985621b`, `48770d7` | Configuración de cobertura, `sistema`, `main`, `database`, `configuracion`, guía, README e informe PDF | `RF-CON-01–07`, `RNF-01`, `RNF-03` |
+| **Xavier Siguachi** | `5f6a478` | `habitaciones` y `reservas` (servicios, controladores y repositorios al 100 %) | `RF-RES-01–05` |
+| **Angélica Panamá** | `0792042` | `clientes`, historial del titular y `huespedes` | `RF-CLI-01–04` |
+| **José Ayala** | `ecd24e3` | `facturacion` (cálculo, emisión, pagos parciales y anulaciones) | `RF-FAC-01–05` |
+| **Matías Sinchi** | `137c849` | `movimientos` (ingresos, gastos, reversos) y `reportes` | `RF-MOV-01–03`, `RF-REP-01–03` |
+
+- **Resultado final verificado sin PostgreSQL:** `99` pruebas descubiertas (`64` aprobadas, `0` fallos, `35` de integración omitidas), **161/199 métodos cubiertos (`80,90 %`, mínimo exigido `60 %`)** y **`92,42 %`** en `Coverage.py`. Ver [guía de pruebas unitarias](Guia_Pruebas_Unitarias.md) e [informe PDF T02.04](referencias/T02_04_Grupo7_BarrosDaniel.pdf).
+- **Próxima fase (Frontend):** el backend `/api/v1` queda listo para ser consumido desde la capa de presentación (React según la SDD T02.02), habilitando `CORSMiddleware` en `app/main.py` al iniciar el desarrollo de pantallas por perfil.

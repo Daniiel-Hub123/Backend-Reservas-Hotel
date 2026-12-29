@@ -120,10 +120,12 @@ git pull --ff-only origin main
 .\.venv\Scripts\python.exe scripts\cobertura_metodos.py --json coverage.json --minimo 60
 ```
 
-Resultado esperado sin PostgreSQL:
-- **Pruebas:** `Ran 96 tests` — **61 aprobadas**, **0 fallos** (35 de integración omitidas por no definir `HOTEL_TEST_DATABASE_URL`).
-- **Cobertura de métodos:** **148 / 199 (74,37 %)** — supera el mínimo del 60 % en todos los módulos.
-- **Cobertura Coverage.py:** **89,38 %** (reporte visual en `htmlcov\index.html`).
+Resultado verificado final en `main` (sin PostgreSQL, tras integrar los cinco aportes):
+- **Pruebas:** `Ran 99 tests` — **64 aprobadas**, **0 fallos** (35 de integración omitidas por no definir `HOTEL_TEST_DATABASE_URL`).
+- **Cobertura de métodos:** **161 / 199 (80,90 %)** — supera el mínimo del 60 % en todos los módulos (`habitaciones`, `reservas`, `sistema` y `nucleo` al 100 %).
+- **Cobertura Coverage.py:** **92,42 %** (`1626/1745` sentencias, `288/326` ramas; reporte visual en `htmlcov\index.html`).
+- **Commits integrados en `main`:** Daniel (`da26da9`, `985621b`, `48770d7`), Angélica (`0792042`), Matías (`137c849`), José (`ecd24e3`) y Xavier (`5f6a478`).
+- **Informe PDF de cierre:** [T02_04_Grupo7_BarrosDaniel.pdf](referencias/T02_04_Grupo7_BarrosDaniel.pdf).
 
 ---
 
